@@ -27,7 +27,7 @@ What is specific to static website projects. Everything else, including the roll
   - **Review:** check each entry against the site's editorial policy and fetch every link.
   - **Already handled:** close PRs whose content is already on the site, with a comment saying where it landed.
   - **Merge:** bring acceptable contributions to a mergeable state on a `claude/` branch that keeps the contributor's commits and authorship.
-  - **Escalate:** label anything else `needs-human`, with one comment stating the decision needed. That covers design or layout changes, removals of others' entries, disputed reviews, and policy-file changes.
+  - **Escalate:** label anything else `needs-human`, with one comment stating the decision needed. That covers design or layout changes, removals of others' entries, disputed reviews, and policy-file changes. Later runs comment again only when something changes the decision: the owner or the item's author answers the question, or the author changes the PR or the request. A comment from anyone else (an opinion, a +1, a new idea) doesn't count: note it in the run report and leave the item for the owner.
 - **Content:** keep the site current. Add missing, important items that conform to the site's governance or content policy, and fetch every page you describe; never infer content from a URL.
 
 ## Publishing
