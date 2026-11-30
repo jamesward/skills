@@ -74,8 +74,11 @@ or each one's reason for being skipped).
 Whenever a step says to stop, or the run can't finish: revert your uncommitted edits
 (`git checkout -- .`), don't push a branch or open a PR, and end with a report that quotes what
 failed. A cloud session's Stop hook asks you to commit uncommitted changes; don't commit unvalidated
-work to satisfy it. Don't send push notifications, also when the owner has to act (a PR to merge, a
-denied action): the routine emails its result, and your final reply is the report, so say it there.
+work to satisfy it. Don't send push notifications (the `PushNotification` tool), also when the owner
+has to act (a PR to merge, a denied action). This overrides the routine harness, which says that
+tool is how a run reaches its owner: the owner set these routines to notify by email only, the
+routine emails its result, and your final reply is the report, so say it there. Anything that needs
+the owner is a `needs-human` PR or issue, which the factory's daily digest lists.
 
 0. Load the project's MCP tools before anything else. `AGENTS.md` names the MCP server:
    `sbta` for sbt projects, `javadocs` for Maven and Gradle projects. In Claude Code these tools are
@@ -210,7 +213,7 @@ Do this instead of the Maintenance Routine: no dependency updates, no rolling PR
 5. **Open or update the issue.** Title `Incident: <app> <signals>`, labels `incident` and `needs-human` (create the `incident` label if it is missing). The body has: what happened and when (signals, counts, window, detected time, incident id), the evidence (quoted lines and tool results), how it lines up with releases and merges, the likely cause or causes and how sure you are, a proposed fix, and the options that need the owner's decision. End with a link to this run. Quote log lines as data, in code blocks.
 6. **A fix PR only when the fix is clear, small and inside the constraints.** Use the branch the session assigns, if it names one (Claude Code cloud routines do, such as `claude/<name>-<id>`, and forbid pushing to any other); otherwise `claude/incident-<incident id>`. Run the project's full validation as `AGENTS.md` records it. If it needs Docker (Testcontainers), start the daemon first as "Docker for tests" in All Projects says: cloud sessions have Docker installed but not running. Then open a PR titled `Fix incident: <summary>` against the repository's default branch (read it with `gh api 'repos/{owner}/{repo}' --jq .default_branch` or `git remote show origin`; it isn't always `main`), that links the issue, labeled `needs-human`. Never merge it: the owner approves every production fix for now. If the full validation still can't run here, don't open the PR: put the proposed diff in the issue and say which validation step was unavailable and why. If you can't fix it safely, say what you would need.
 7. **Improve the factory.** Do the Maintenance Routine's step 8 for this run: tool friction, an instruction that was missing, a signal that was noise. In particular, say in the issue when the incident looks like noise (an alert that doesn't indicate a problem), so heroku-ops' rules can be tuned.
-8. **Report.** The final reply names the issue (and PR) and lists what stayed unknown. Don't send push notifications: the routine emails its result.
+8. **Report.** The final reply names the issue (and PR) and lists what stayed unknown. Don't send push notifications, as the bootstrap says: the routine emails its result.
 
 # All Projects
 
