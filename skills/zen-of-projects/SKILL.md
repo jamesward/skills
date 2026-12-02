@@ -342,6 +342,7 @@ To change a library and the project that uses it together, depend on the library
 
 ```scala
 // ./sbta -Dlocal ...  builds against ../<library> instead of the published artifact
+// (through the sbta tools: `environment: {"systemProperties": {"local": "true"}}`)
 val useLocal = sys.props.contains("local")
 val localLibrary = file("../<library>")
 
@@ -353,7 +354,7 @@ libraryDependencies ++= Option.unless(useLocal)("<org>" %% "<library>" % "<versi
 
 Use `ProjectRef(localLibrary, "<project>")` for one module of a multi-project library. Record the flag and the expected checkout path in `AGENTS.md`. Don't commit the source dependency enabled, and don't use `publishLocal` for this (see "Resolvers") unless the library can't be loaded as a build.
 
-**sbta with a source dependency.** sbt loads the library's build into this build's sbt. The `sbta` server serves the build you launched it in, and its tools run tasks in both builds (for example `sbt-task` with `<library project>/test`). The library's own `./sbta --mcp` isn't involved; for its tools, run `./sbta --mcp` in the library's checkout too and give the agent both servers.
+**sbta with a source dependency.** Give the tools `environment: {"systemProperties": {"local": "true"}}`: sbta sets the property in sbt's JVM and reloads the build, without a restart, and it stays set for later calls. sbt then loads the library's build into this build's sbt, and the tools run tasks in both builds (for example `sbt-task` with `<library project>/test`). To work in the library as its own build (its tests, `publish-local`), pass the tools `build: "../<library>"`: the same `sbta` server drives that build's sbt, so no second MCP server is needed.
 
 ## Resolvers
 
@@ -387,11 +388,14 @@ Use `ProjectRef(localLibrary, "<project>")` for one module of a multi-project li
 
   The scripts pin their sbta version (they download its jar from the GitHub release on first use), so keep them at the latest release. CI, docs and scripts use `./sbta`; the Heroku buildpacks run `./sbta` when it's there.
 - **MCP config:** `./sbta --mcp --setup kiro claude` adds the `sbta` server (`./sbta --mcp`, 30-minute timeout) to `.kiro/settings/mcp.json`, `.mcp.json` and `.claude/settings.json` (`enabledMcpjsonServers`), and keeps other servers. It prints a "Build, Test & Dev Workflow" section: merge it into `AGENTS.md`. The server is named `sbta` in every project.
-- **Tools:** prefer the structured tools: `compile`, `test` (`full` for all, `tests` for specific classes), `run`, `clean`, `publish-local`, `projects`, `test-names`, `main-classes`, `dependencies` and `show`. They return JSON, including each compiler problem and each failed test's suite, test and message. After editing Scala 3 sources use `check` (a fast type check without compiling). Use `glob-search`, `inspect` and `symbol-location` for symbols, and `sbt-task` for any other command line (`list-tasks` to find tasks). The javadocs.dev tools (`get_latest_version`, ...) are proxied.
+- **Tools:** prefer the structured tools: `compile`, `test` (`full` for all, `tests` for specific classes), `run`, `clean`, `publish-local`, `projects`, `test-names`, `main-classes`, `dependencies` and `show`. They return JSON, including each compiler problem and each failed test's suite, test and message. After editing Scala 3 sources use `check` (a fast type check without compiling). For symbols use `glob-search` (`kinds` to narrow it, a qualified query such as `com.example.Api.Version*` to scope it), `inspect`, `symbol-location`, `get-symbol-source` (a definition's source, instead of searching files for `def foo` and reading around it) and `get-usages` (every reference, before a rename or signature change, instead of text search). Use `sbt-task` for any other command line (`list-tasks` to find tasks). The javadocs.dev tools (`get_latest_version`, ...) are proxied.
+- **Output:** a tool result shows a short output whole, and of a longer one its warnings, errors and last 30 lines. Pass `logFilter`, a regular expression, for the lines you need (for example `tests passed|✗|\[error\]`) rather than running sbt from a shell to grep its output. The whole output is in the result's `logFile`: read or grep that file instead of running the command again.
+- **Other builds:** the build tools, `sbt-task` and `list-tasks` take `build`, another sbt build's directory (for example `../<library>`, changed alongside this one, or a scratch build). The same server drives that build's sbt, starting it when needed: don't `cd` there and run `./sbta`.
+- **Servers:** start a server or other long-running program with `run-background` (`configuration: "test"` for `AppTest`; `ready`, a regular expression for the line it logs once it listens). It returns once the output matches, with a job id, and the program keeps running without blocking sbt. `jobs` shows each job's last output, and `stop-job` stops one. They all stop when the MCP server exits. Don't start `./sbta` in the background from a shell.
 - sbt 2 caches test results: an unchanged test that passed before is skipped, so a run that takes about a second may have run nothing. Use `test` with `full` (or `testFull` through `sbt-task`) when a real run is needed.
 - If a call comes back as a lost connection while sbt reloads (after a `build.sbt` change, `reload` or a cross-build), call it again. If the server is unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.log` and `project/target/sbta/boot.log`.
 - `--mcp` needs Unix domain sockets (macOS and Linux); on Windows, `sbta.bat` works as sbt without MCP.
-- sbt 2.x uses a persistent daemon. After changing environment variables or JVM `-D` properties, stop it before the next build so the new process receives those values:
+- sbt runs as a persistent server, and its environment variables and JVM `-D` properties are set when it starts. Through the tools, pass them as `environment` (`systemProperties`, `env`, `unsetEnv`): sbta sets system properties in the running sbt and reloads the build, and restarts sbt for environment variables. Both stay in effect for later calls, and the result's `note` says what sbta did. Without the MCP server, stop sbt before the next build so the new process gets the new values:
 
 ```bash
 ./sbta shutdown
@@ -521,7 +525,7 @@ libraryDependencies += "com.jamesward" % "skills" % "<latest stable version>" % 
   ./sbta '~api/Test/runReload'
   ```
 
-  In a single-module server, use `./sbta Test/run` or a project alias such as `dev` that expands to `~Test/runReload`. Document the exact module commands in `AGENTS.md`.
+  In a single-module server, use `./sbta Test/run` or a project alias such as `dev` that expands to `~Test/runReload`. Document the exact module commands in `AGENTS.md`. An agent starts the dev server with the `sbta` server's `run-background` (`project`, `configuration: "test"`, and `ready`, the line `AppTest` logs once it listens) and stops it with `stop-job`.
 
 ## Library Projects
 
@@ -567,18 +571,25 @@ Every project that publishes an artifact to Maven Central, including libraries a
 
 After creating or changing the build:
 
-1. Run `./sbta shutdown` first when environment variables, JVM `-D` properties, or daemon-sensitive configuration changed.
-2. Run `./sbta extractSkillsJars` and verify the generated Skills are ignored.
+1. When the validation needs environment variables or JVM `-D` properties, pass them to the tools as `environment` (see "sbta"). From a shell, run `./sbta shutdown` first when they changed.
+2. Run `extractSkillsJars` (`sbt-task`, or `./sbta extractSkillsJars`) and verify the generated Skills are ignored.
 3. Compile main and test sources with the strict compiler options enabled.
 4. Run the complete non-metered test suite. If the project needs Docker, start it first (see "Docker for tests" in All Projects). Prefer `testFull` in CI when a guaranteed full sbt 2 test run is required rather than an incremental cached run.
 5. For server applications, run `stage` and a minimal startup or health-check smoke test.
 6. Keep paid, metered, or destructive integration suites out of the default validation path; gate them explicitly and run them only when requested.
 7. Fix all validation failures before declaring the project compliant. If a required check cannot run, document the blocker and the closest successful check.
 
-A typical validation sequence is:
+A typical validation sequence, through the `sbta` server's tools:
+
+1. `sbt-task` with `extractSkillsJars`.
+2. `compile` with `configuration: "test"`.
+3. `test` with `full: true`.
+4. For server applications, `sbt-task` with `stage`; for sbt plugins, `sbt-task` with `+scripted`.
+
+Or as one command, through `sbt-task` (with a `logFilter` such as `tests passed|Failed|\[error\]`) or from a shell:
 
 ```bash
-./sbta shutdown
+./sbta shutdown                            # from a shell, when environment variables or -D properties changed
 ./sbta extractSkillsJars
 ./sbta "Test / compile; testFull; stage"   # server applications
 ./sbta "Test / compile; testFull"          # libraries and sbt plugins (no `stage`; plugins add `+scripted`)
