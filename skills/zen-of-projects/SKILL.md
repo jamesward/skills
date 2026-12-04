@@ -176,11 +176,13 @@ The skills dependency is updated first so the rest of the run follows the newest
    - **Fallback without MCP: Maven metadata.** Maven Central rate-limits shared cloud IPs (HTTP 429), so make few requests, retry, and filter out prereleases. Never use a mirror for this, because mirrors lag new releases.
 
      ```bash
-     latest_stable() { local g="${1%%:*}" a="${1##*:}"; curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "https://repo.maven.apache.org/maven2/${g//.//}/$a/maven-metadata.xml" | grep -o '<version>[^<]*' | sed 's/<version>//' | grep -iE '^[0-9]+(\.[0-9]+)*([.-](final|release|ga|jre|android))?$' | grep -F -- "${2:-}" | grep -E "^${2//./\\.}" | sort -V | tail -1; }
+     latest_stable() { local g="${1%%:*}" a="${1##*:}"; curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "${MAVEN_REPO:-https://repo.maven.apache.org/maven2}/${g//.//}/$a/maven-metadata.xml" | grep -o '<version>[^<]*' | sed 's/<version>//' | grep -iE '^[0-9]+(\.[0-9]+)*([.-](final|release|ga|jre|android))?$' | grep -F -- "${2:-}" | grep -E "^${2//./\\.}" | sort -V | tail -1; }
      latest_stable org.scala-sbt:sbt        # prints e.g. 2.0.9; empty output means only prereleases exist
      latest_stable org.junit:junit-bom 5.   # latest release within the 5.x line
      latest_stable org.scala-sbt:sbt 1.     # latest sbt 1.x (for pluginCrossBuild / sbtVersion)
      ```
+
+     If Maven Central still answers HTTP 429 after the retries, and `get_latest_version` can't answer either (a lookup within a line, such as the Scala LTS patch), read the Google mirror's metadata instead: `MAVEN_REPO=https://maven-central.storage-download.googleapis.com/maven2 latest_stable org.scala-lang:scala3-library_3 3.9.`. The mirror can be hours behind, but a pin must be on the mirror anyway (see the next item), so its newest version is the right pin. Say in the PR that the version came from the mirror.
 
    - **Check the mirror before pinning.** The factory's cloud environment downloads from the Google mirror first, and the mirror lags Maven Central by hours. Before setting a pin, check that the mirror has the version: `curl -s -o /dev/null -w '%{http_code}' https://maven-central.storage-download.googleapis.com/maven2/<group path>/<artifact>/<version>/<artifact>-<version>.pom`. For `sbt.version`, check `org/scala-sbt/librarymanagement-coursier_3/<version>/librarymanagement-coursier_3-<version>.pom`, the first module the launcher fetches: an unmirrored sbt leaves the `sbta` server unable to start sbt. On a 404, pin the newest version the mirror has (check the next older ones the same way) and say so in the PR. This is the bootstrap's rule for a same-day release, applied before the build fails rather than after.
    - **GitHub Actions versions.** Use `git ls-remote --tags https://github.com/<owner>/<action>`, not the GitHub API. Cloud sessions can only call the API for the repositories attached to the session.
