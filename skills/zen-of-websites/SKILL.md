@@ -36,7 +36,7 @@ What is specific to static website projects. Everything else, including the roll
 
 ## Checks
 
-- **SEO:** find a well-regarded SEO Skill, vet it, and use it to improve the site's SEO.
+- **SEO:** use an SEO Skill when the session has one installed. Otherwise use Lighthouse's SEO category (the `lh` runs under **Performance**) and check every generated page for a `<title>` and a `<meta name="description">` unique to that page, a `<link rel="canonical">`, one `<h1>` and descriptive link text, and check that `sitemap.xml` lists every page and `robots.txt` points at it. Report which of the two you used.
 - **Agent readiness:** check the site with https://isitagentready.com and fix what applies. Skip authentication-related checks for public sites. Its API returns the level as `level` and `levelName`, and each check's result as `checks.<category>.<check>.status` (`pass`, `fail` or `neutral`). The `status` inside a check's `evidence[].response` is an HTTP status, not a result. List the level and the failing checks with:
   `curl -s -X POST https://isitagentready.com/api/scan -H 'Content-Type: application/json' -d '{"url":"https://<site>"}' | jq -r '"level \(.level) \(.levelName)", (.checks | to_entries[] | .key as $c | .value | to_entries[] | select(.value.status == "fail") | "\($c)/\(.key): \(.value.message)")'`
   Content Signals (a `Content-Signal:` line under `User-agent: *` in `robots.txt`) are the owner's policy: keep the values `AGENTS.md` records, and when it records none, ask for them in a `needs-human` issue rather than choosing.
@@ -57,7 +57,7 @@ What is specific to static website projects. Everything else, including the roll
 
   A site that checks more pages than `/` (its `.factory/MAINTENANCE.md` says which) runs `lh` for each page on both copies, with its own report files.
 
-  If a port is still taken by a server from an earlier command, use other ports: don't try to kill processes this command didn't start (the classifier denies it as "Interfere With Workloads"). Performance scores vary by about ±0.1 between identical local runs, so when this run's performance differs from the baseline's by more than 0.05, run both again once and compare the second pair. Accessibility, best-practices and SEO scores and their failing audits are stable, so compare those directly.
+  If a port is still taken by a server from an earlier command, use other ports: don't try to kill processes this command didn't start (the classifier denies it as "Interfere With Workloads"). Performance scores vary by about ±0.1 between identical local runs, so when this run's performance differs from the baseline's by more than 0.05, run both again once and compare the second pair. Accessibility, best-practices and SEO scores and their failing audits are stable, so compare those directly. Lighthouse's `robots-txt` audit fails on the `Content-Signal:` line (`Unknown directive`), so SEO stays below 1 on a site that records Content Signals: report that failure as expected, and don't change `robots.txt` for it.
 
   A difference that follows from new content, not from a template, CSS or tool change, isn't a regression of this run: for example, a new item's image now sits above the fold. Confirm it by running `lh` on an earlier commit whose content has the same shape, report both results, and file the underlying cost (such as an image too large for its slot) as a project finding rather than holding the content.
 
