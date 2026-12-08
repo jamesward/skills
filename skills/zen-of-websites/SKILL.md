@@ -57,6 +57,10 @@ What is specific to static website projects. Everything else, including the roll
 
   A site that checks more pages than `/` (its `.factory/MAINTENANCE.md` says which) runs `lh` for each page on both copies, with its own report files.
 
+  When the tree under test is the default branch's (`git diff --quiet origin/<default-branch>` exits 0 and `git status --porcelain` prints nothing), a baseline would measure the same files and show only noise: run `lh` once per page on the working tree, report those scores as both this run's and the baseline's, and skip the worktree.
+
+  If the auto mode classifier denies the recipe, don't try other ways of starting the server or Lighthouse: report the denial verbatim as this check's result and file it as a step 8 finding. A denial isn't a reason to hold the rolling PR.
+
   If a port is still taken by a server from an earlier command, use other ports: don't try to kill processes this command didn't start (the classifier denies it as "Interfere With Workloads"). Performance scores vary by about ±0.1 between identical local runs, so when this run's performance differs from the baseline's by more than 0.05, run both again once and compare the second pair. Accessibility, best-practices and SEO scores and their failing audits are stable, so compare those directly. Lighthouse's `robots-txt` audit fails on the `Content-Signal:` line (`Unknown directive`), so SEO stays below 1 on a site that records Content Signals: report that failure as expected, and don't change `robots.txt` for it.
 
   A difference that follows from new content, not from a template, CSS or tool change, isn't a regression of this run: for example, a new item's image now sits above the fold. Confirm it by running `lh` on an earlier commit whose content has the same shape, report both results, and file the underlying cost (such as an image too large for its slot) as a project finding rather than holding the content.
