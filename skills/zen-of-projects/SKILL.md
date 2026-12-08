@@ -340,23 +340,26 @@ Use `pino`, which writes one JSON object per line, with `pino-http` for requests
 
 ## Working on a dependency from source
 
-To change a library and the project that uses it together, depend on the library's local checkout instead of its published artifact, behind a flag so the committed build still uses the release:
+To change a library and the project that uses it together, build the project against the library's local checkout instead of its released artifact with [sbt-local-deps](https://github.com/jamesward/sbt-local-deps). The build keeps its ordinary `libraryDependencies`; nothing in it switches.
 
-```scala
-// ./sbta -Dlocal ...  builds against ../<library> instead of the published artifact
-// (through the sbta tools: `environment: {"systemProperties": {"local": "true"}}`)
-val useLocal = sys.props.contains("local")
-val localLibrary = file("../<library>")
+- Add the latest stable plugin to `project/plugins.sbt`, and `/.local-deps` to `.gitignore`:
 
-lazy val root = (project in file(".")).dependsOn(
-  Option.when(useLocal)(RootProject(localLibrary): ClasspathDep[ProjectReference]).toSeq *
-)
-libraryDependencies ++= Option.unless(useLocal)("<org>" %% "<library>" % "<version>").toSeq
-```
+  ```scala
+  addSbtPlugin("com.jamesward" % "sbt-local-deps" % "<latest stable version>")
+  ```
 
-Use `ProjectRef(localLibrary, "<project>")` for one module of a multi-project library. Record the flag and the expected checkout path in `AGENTS.md`. Don't commit the source dependency enabled, and don't use `publishLocal` for this (see "Resolvers") unless the library can't be loaded as a build.
+- List the checkouts in `.local-deps`, in the build's root: one directory a line, relative to the root or absolute. A line starting with `#` is off, so a library can be switched back to its release without removing it:
 
-**sbta with a source dependency.** Give the tools `environment: {"systemProperties": {"local": "true"}}`: sbta sets the property in sbt's JVM and reloads the build, without a restart, and it stays set for later calls. sbt then loads the library's build into this build's sbt, and the tools run tasks in both builds (for example `sbt-task` with `<library project>/test`). To work in the library as its own build (its tests, `publish-local`), pass the tools `build: "../<library>"`: the same `sbta` server drives that build's sbt, so no second MCP server is needed.
+  ```text
+  ../zio-evals
+  #../zio-http-mcp
+  ```
+
+  A library dependency with the same organization and name as one of a listed build's projects then comes from that project, in the same configurations (`% Test` stays test-only), with the checkout's own dependencies. A listed library that depends on another listed one gets that one's source too. `localDeps` shows what the file replaces.
+- The file is a build source: editing it reloads the build at the next command, through the sbta tools and `./sbta` alike, with no restart and no system property. The file is each developer's own and is never committed; a build without it uses the releases.
+- In `AGENTS.md`, list the libraries that can come from source and their expected checkout paths. Don't use `publishLocal` for this (see "Resolvers") unless the library can't be loaded as a build.
+- sbt then loads the library's build into this build's sbt, and the tools run tasks in both (for example `sbt-task` with `<library project>/test`). Project names must differ across the builds: sbt 2 puts every loaded build's output under this build's `target/out` by project name, so two unnamed `root` projects fail with "Overlapping output directories". To work in the library as its own build (its tests, `publish-local`), pass the tools `build: "../<library>"`: the same `sbta` server drives that build's sbt, so no second MCP server is needed.
+- Replace a `-Dlocal` flag (`sys.props.contains("local")` with `RootProject`/`dependsOn` and `libraryDependencies` behind it) with the plugin: a newly started sbt server silently drops the flag and builds against the releases.
 
 ## Resolvers
 
