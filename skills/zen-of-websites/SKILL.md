@@ -5,18 +5,18 @@ description: Conventions for maintained static websites - spec-driven content, c
 
 # Zen of Websites
 
-What is specific to static website projects. Everything else, including the rolling PR, the merge and escalation rules, step 8 ("Improve the factory") and step 9 ("Work on open issues"), comes from `zen-of-projects`.
+What is specific to static website projects. Everything else, including the rolling PR, the merge and escalation rules, step 8 ("Improve the factory") and step 9 ("Work on open issues"), comes from `zen-of-maintenance`, and the project conventions from `zen-of-projects`.
 
 ## Maintenance routine
 
 - Static sites have no build, so they don't extract SkillsJars. Each site's `.factory/MAINTENANCE.md` is written for that site, and:
-  - starts by reading this Skill and `zen-of-projects` from a clone of `jamesward/skills` (`git clone -q --depth 1 https://github.com/jamesward/skills /tmp/jamesward-skills || git -C /tmp/jamesward-skills pull -q`, then `skills/zen-of-websites/SKILL.md` and `skills/zen-of-projects/SKILL.md`; a fetch of https://start.jamesward.com gets HTTP 403 in cloud sessions), or from `.factory/skills/<skill>/SKILL.md` while an unreleased version is being tested. The clone is the default branch, so a merged change reaches the sites without a release;
-  - includes, verbatim, these paragraphs of the bootstrap in zen-of-projects' "`.factory/MAINTENANCE.md`": the open-PR instruction, the `claude/factory-sync` merge, "Merging", the step 8 and step 9 reminders and the stop rule, plus the "Incident" paragraph when heroku-ops watches a production app of the site. The routine's saved prompt defers to the file for these, so a site file without them leaves the routine guessing;
+  - starts by reading this Skill, `zen-of-maintenance` and `zen-of-projects` from a clone of `jamesward/skills` (`git clone -q --depth 1 https://github.com/jamesward/skills /tmp/jamesward-skills || git -C /tmp/jamesward-skills pull -q`, then `skills/zen-of-websites/SKILL.md`, `skills/zen-of-maintenance/SKILL.md` and `skills/zen-of-projects/SKILL.md`; a fetch of https://start.jamesward.com gets HTTP 403 in cloud sessions), or from `.factory/skills/<skill>/SKILL.md` while an unreleased version is being tested. The clone is the default branch, so a merged change reaches the sites without a release;
+  - includes, verbatim, these paragraphs of the bootstrap in zen-of-maintenance's "`.factory/MAINTENANCE.md`": the open-PR instruction, the `claude/factory-sync` merge, "Merging", the step 8 and step 9 reminders and the stop rule, plus the "Incident" paragraph when heroku-ops watches a production app of the site. The routine's saved prompt defers to the file for these, so a site file without them leaves the routine guessing;
   - ends its report with step 9's "Issues" line;
   - sends the site's own changes as the single rolling `Maintenance:` PR;
   - refers to this Skill for anything it says, instead of repeating it, and records only what is specific to the site (which pages to check, its sources, its generation tools).
 - `AGENTS.md` names both Skills.
-- **Project-only factory findings** (zen-of-projects step 8) don't go on the rolling `Maintenance:` PR, because a site merges that PR only when it holds content changes. File them as an issue in the site's repo, labeled `factory-improvement` and `needs-human`, with the proposed `AGENTS.md` or `.factory/` diff. The rolling PR still merges.
+- **Project-only factory findings** (zen-of-maintenance step 8) don't go on the rolling `Maintenance:` PR, because a site merges that PR only when it holds content changes. File them as an issue in the site's repo, labeled `factory-improvement` and `needs-human`, with the proposed `AGENTS.md` or `.factory/` diff. The rolling PR still merges.
 
 ## Content and contributions
 

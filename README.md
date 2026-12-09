@@ -10,7 +10,8 @@
 | --- | --- |
 | [`zen-of-james`](skills/zen-of-james/SKILL.md) | Design principles for any language: make illegal states unrepresentable, no mutability, domain types, effects as values, and the test onion. |
 | [`zen-of-scala`](skills/zen-of-scala/SKILL.md) | Scala 3 and ZIO idioms: syntax and style, effect composition, error handling, resources and `Scope`, and testing. |
-| [`zen-of-projects`](skills/zen-of-projects/SKILL.md) | Setting up a project or bringing one into line: agent guidance (`AGENTS.md`, MCP, Skills), builds for sbt, Maven, Gradle and Node.js, servers, libraries, buildpacks, and the maintenance and incident routines. |
+| [`zen-of-projects`](skills/zen-of-projects/SKILL.md) | Setting up a project or bringing one into line: agent guidance (`AGENTS.md`, MCP, Skills), builds for sbt, Maven, Gradle and Node.js, servers, libraries, buildpacks and web apps. |
+| [`zen-of-maintenance`](skills/zen-of-maintenance/SKILL.md) | The maintenance and incident routines the factory runs in each repo: the `.factory/MAINTENANCE.md` bootstrap, the rolling PR, dependency updates, merging, improving the factory, open issues and production incidents. |
 | [`zen-of-websites`](skills/zen-of-websites/SKILL.md) | Maintained static websites: spec-driven content, contribution triage, publishing, SEO, agent readiness and Lighthouse checks. |
 
 ## Use them
