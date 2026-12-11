@@ -11,12 +11,12 @@ What is specific to static website projects. Everything else, including the roll
 
 - Static sites have no build, so they don't extract SkillsJars. Each site's `.factory/MAINTENANCE.md` is written for that site, and:
   - starts by reading this Skill, `zen-of-maintenance` and `zen-of-projects` from a clone of `jamesward/skills` (`git clone -q --depth 1 https://github.com/jamesward/skills /tmp/jamesward-skills || git -C /tmp/jamesward-skills pull -q`, then `skills/zen-of-websites/SKILL.md`, `skills/zen-of-maintenance/SKILL.md` and `skills/zen-of-projects/SKILL.md`; a fetch of https://start.jamesward.com gets HTTP 403 in cloud sessions), or from `.factory/skills/<skill>/SKILL.md` while an unreleased version is being tested. The clone is the default branch, so a merged change reaches the sites without a release;
-  - includes, verbatim, these paragraphs of the bootstrap in zen-of-maintenance's "`.factory/MAINTENANCE.md`": the open-PR instruction, the `claude/factory-sync` merge, "Merging", the step 8 and step 9 reminders and the stop rule, plus the "Incident" paragraph when heroku-ops watches a production app of the site. The routine's saved prompt defers to the file for these, so a site file without them leaves the routine guessing. The daily factory sync keeps these paragraphs current; the rest of the file is the site's, so when a Skill moves or renames a section the file names, file that as a project-only finding (below), with the diff;
+  - includes, verbatim, these paragraphs of the bootstrap in zen-of-maintenance's "`.factory/MAINTENANCE.md`": the open-PR instruction, the `claude/factory-sync` merge, "Merging", the step 8 and step 9 reminders and the stop rule, plus the "Incident" paragraph when heroku-ops watches a production app of the site. The routine's saved prompt defers to the file for these, so a site file without them leaves the routine guessing. The daily factory sync keeps these paragraphs current; the rest of the file is the site's, so when a Skill moves or renames a section the file names, fix the reference as a project-only finding (below);
   - ends its report with step 9's "Issues" line;
   - sends the site's own changes as the single rolling `Maintenance:` PR;
   - refers to this Skill for anything it says, instead of repeating it, and records only what is specific to the site (which pages to check, its sources, its generation tools).
 - `AGENTS.md` names both Skills.
-- **Project-only factory findings** (zen-of-maintenance step 8) don't go on the rolling `Maintenance:` PR, because a site merges that PR only when it holds content changes. File them as an issue in the site's repo, labeled `factory-improvement` and `needs-human`, with the proposed `AGENTS.md` or `.factory/` diff. The rolling PR still merges.
+- **Project-only factory findings** (zen-of-maintenance step 8) are fixed by the routine itself, on the rolling `Maintenance:` PR, which merges with them once CI passes. They don't need the owner: they change only how the routine works (`.factory/MAINTENANCE.md`, `AGENTS.md` facts such as release sources and their notes, a renamed Skill section), or settle a case the spec's content notes leave open. For a content note, pick the reading that fits the site's editorial policy and the entries already listed, apply it to the whole list, and say why in the PR. The owner still decides changes to the editorial policy itself (`CONTRIBUTING.md`'s inclusion rules), the design, CI workflows and hosting: put those in an issue labeled `factory-improvement` and `needs-human`, with the proposed diff.
 
 ## Content and contributions
 
@@ -27,12 +27,12 @@ What is specific to static website projects. Everything else, including the roll
   - **Review:** check each entry against the site's editorial policy and fetch every link.
   - **Already handled:** close PRs whose content is already on the site, with a comment saying where it landed.
   - **Merge:** bring acceptable contributions to a mergeable state on a `claude/` branch that keeps the contributor's commits and authorship.
-  - **Escalate:** label anything else `needs-human`, with one comment stating the decision needed. That covers design or layout changes, removals of others' entries, disputed reviews, and policy-file changes. Later runs comment again only when something changes the decision: the owner or the item's author answers the question, or the author changes the PR or the request. A comment from anyone else (an opinion, a +1, a new idea) doesn't count: note it in the run report and leave the item for the owner.
+  - **Escalate:** label anything else `needs-human`, with one comment stating the decision needed. That covers design or layout changes, removals of others' entries, disputed reviews, and contributions that change policy or factory files (the routine's own procedure fixes are project-only findings, above). Later runs comment again only when something changes the decision: the owner or the item's author answers the question, or the author changes the PR or the request. A comment from anyone else (an opinion, a +1, a new idea) doesn't count: note it in the run report and leave the item for the owner.
 - **Content:** keep the site current. Add missing, important items that conform to the site's governance or content policy, and fetch every page you describe; never infer content from a URL.
 
 ## Publishing
 
-- **Merging publishes:** a merge to the default branch deploys the site, so only merge content changes that follow the spec and policy after CI passes. A PR with no check runs has not passed: push to trigger CI, or request human review.
+- **Merging publishes:** a merge to the default branch deploys the site, so only merge content changes that follow the spec and policy, and the routine's project-only procedure fixes, after CI passes. A PR with no check runs has not passed: push to trigger CI, or request human review.
 
 ## Checks
 
