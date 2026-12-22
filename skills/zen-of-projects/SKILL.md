@@ -37,6 +37,19 @@ These apply to every maintained project, whatever its type.
     cancel-in-progress: true
   ```
 
+  Every job sets `timeout-minutes`: 30, or more when its longest successful run needs it. Without it, a job stuck in a download's retries runs until GitHub's 6-hour limit.
+
+- **Dependency cache in CI:** sbt and Maven jobs cache their dependencies with [better-cache-action](https://github.com/jamesward/better-cache-action), right after `actions/setup-java`:
+
+  ```yaml
+  - uses: actions/setup-java@v6
+    with:
+      distribution: temurin
+      java-version: 25
+  - uses: jamesward/better-cache-action@v1
+  ```
+
+  Don't use setup-java's `cache: sbt` or `cache: maven`, `actions/cache` for the same directories, or `coursier/cache-action`: remove them when adding it. setup-java's cache has no restore keys and leaves out sbt 2's `~/.cache/sbt/boot`, so every dependency update starts from an empty cache and downloads sbt and every dependency from Maven Central again. zio-acp's CI failed that way with `sbt cache is not found`, then `sbt server did not start within 300 seconds` while the launcher was still downloading sbt 2.1.3 (zio-acp#12). The action keeps the previous cache across an update, saves only on the default branch, and downloads from Google's Maven Central mirror first, with Maven Central as the fallback. Pass `working-directory` for a build outside the repository root, and `mirror: false` for a build that needs its own resolvers, recorded in `AGENTS.md` with its reason. Gradle jobs use `gradle/actions/setup-gradle` instead, with the repositories in "Gradle".
 - **Workflows written in Pkl:** when `.github/workflows/<name>.pkl` exists, `<name>.yaml` next to it is generated (it starts with `# Generated file. DO NOT EDIT.`). Never edit the YAML by hand, including to bump an action version: the versions come from the Pkl, usually from the [pklgha](https://github.com/jamesward/pklgha) package it amends or imports.
   - **Regenerate in the same PR** whenever the output can change: an edit to the `.pkl` file, a bump of a Pkl package it amends or imports, or a change to local modules it amends (pklgha's own workflows amend `../../src/*.pkl`, so changing a template default changes them). Use the command in the file's first-line comment or in `AGENTS.md`, run in `.github/workflows/`: usually `pkl eval -f yaml -o <name>.yaml <name>.pkl`, or `pkl eval --multiple-file-output-path . <name>.pkl` for a module that writes several files. Then check that `git diff` on the YAML shows only the change you meant. A PR that changes the Pkl but not its YAML isn't validated: CI runs the old workflow.
   - **Pkl package versions are dependencies.** Bump the version in `package://pkg.pkl-lang.org/github.com/jamesward/pklgha/pklgha@<version>#/...` URIs to the latest release (tags `pklgha@X.Y.Z`; find it with `git ls-remote --tags https://github.com/jamesward/pklgha`), the same in every workflow of the repo, then regenerate. If the regenerated YAML would move an action to an older version, the committed YAML was edited by hand (for example by a Dependabot PR before the factory removed Dependabot), and the versions it has aren't in any pklgha release yet. Don't override the versions in the workflow's `.pkl` and don't hand-edit the YAML: action versions belong in pklgha, whose own routine bumps them in `src/*.pkl` and releases them. For this run, keep the current pklgha version and the YAML as they are, and say so in the PR; that isn't a reason to hold it. A later run adopts the pklgha release that emits versions at least as new.
