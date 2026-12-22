@@ -31,7 +31,9 @@ is not repeated here.
   our own logger that reads only `sql`/`execTime`/`cause` made the whole failure
   class impossible.)
 - Model ADTs with `enum`. Use `case` for each variant; use exhaustive `match`
-  (no catch-all `case _` unless a default is genuinely intended).
+  (no catch-all `case _` unless a default is genuinely intended). A
+  non-exhaustive `match` is a compile error under `-Werror` (see
+  `zen-of-projects`); handle the missing cases rather than adding `@unchecked`.
 - Implicits are `given` / `using`. Name `given` instances when they'll be
   referred to; leave them anonymous otherwise.
 - Under `-language:strictEquality`, provide explicit `given CanEqual`

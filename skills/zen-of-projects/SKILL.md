@@ -213,6 +213,9 @@ scalacOptions ++= Seq(
 )
 ```
 
+- `-Werror` makes a non-exhaustive `match` a compile error (`[E029] Pattern Match Exhaustivity Warning`). Handle the missing cases; don't silence the warning with `@unchecked` or a catch-all `case _` that hides new variants.
+- Flags that a library requires (Kyo's `-Wvalue-discard`, `-Wnonunit-statement` and `-Wconf:...:error`, for example) add to these defaults and don't replace them. json-paste carried only Kyo's flags, without `-Werror`, so a `match` over `kyo.Structure.Value` that missed `Bytes`, `Instant` and `Duration` compiled with a warning.
+
 When enabling strict equality:
 
 - Derive or define `CanEqual` only for domain types that are intentionally comparable, for example `enum Status derives CanEqual`.
