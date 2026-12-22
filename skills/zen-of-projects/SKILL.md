@@ -131,7 +131,7 @@ Use `pino`, which writes one JSON object per line, with `pino-http` for requests
 ## Build structure and launchers
 
 - Write settings in flat `build.sbt` style, for example top-level `scalaVersion := "<version>"` rather than wrapping ordinary settings in `projectRef.settings(...)`. Multi-project builds may still use project declarations for topology, aggregation, dependencies, and plugin enablement.
-- The project's launchers are `sbta` and `sbta.bat` (see "sbta"), in the project root, with the POSIX executable bit committed on `sbta`. Don't keep `sbt` or `sbta.bat` next to them.
+- The project's launchers are `sbta` and `sbta.bat` (see "sbta"), in the project root, with the POSIX executable bit committed on `sbta`. Don't keep `sbt` or `sbt.bat` next to them.
 
 ## Working on a dependency from source
 
@@ -172,13 +172,13 @@ To change a library and the project that uses it together, build the project aga
 
   The sbt launcher and the build then download from the Google mirror and fall back to Maven Central for anything the mirror lacks, such as a release from the last few hours. With `sbt.override.build.repos=true`, sbt ignores `resolvers` declared in the build. Add any extra repository a project needs to the environment's list instead.
 
-  `sbtopts` only reaches sbt started through the `./sbta` (or `./sbta`) script. A nested sbt, such as the one `scripted` launches for sbt plugin tests, runs `java -jar sbt-launch.jar` with a temporary `sbt.global.base` and ignores both files. Give every JVM the settings with the environment variable `JDK_JAVA_OPTIONS=-Dsbt.repository.config=$HOME/.sbt/repositories -Dsbt.override.build.repos=true` (expanded to the real path).
+  `sbtopts` only reaches sbt started through the `./sbta` (or `./sbt`) script. A nested sbt, such as the one `scripted` launches for sbt plugin tests, runs `java -jar sbt-launch.jar` with a temporary `sbt.global.base` and ignores both files. Give every JVM the settings with the environment variable `JDK_JAVA_OPTIONS=-Dsbt.repository.config=$HOME/.sbt/repositories -Dsbt.override.build.repos=true` (expanded to the real path).
 
 ## sbta
 
 [sbta](https://github.com/jamesward/sbta) is the project's sbt launcher and its MCP server. `./sbta <args>` is sbt: the same options, `.sbtopts`/`.jvmopts`, and sbtn for sbt 2. `./sbta --mcp` is an MCP stdio server for the build, a client of sbt's own server: it starts sbt when it isn't running, and sbt keeps running after it, shared with your own `./sbta` commands. There's no sbt plugin, port or build setting.
 
-- **Launchers:** commit `sbta` and `sbta.bat` from the latest release in the project root, with the executable bit on `sbta`, and remove `sbt` and `sbta.bat`:
+- **Launchers:** commit `sbta` and `sbta.bat` from the latest release in the project root, with the executable bit on `sbta`, and remove `sbt` and `sbt.bat`:
 
   ```bash
   curl -fsSL -o sbta https://github.com/jamesward/sbta/releases/latest/download/sbta
@@ -313,7 +313,7 @@ libraryDependencies += "com.jamesward" % "skills" % "<latest stable version>" % 
 
 ### Heroku deploys
 
-- Scala servers on Heroku use exactly these buildpacks, in this order: `heroku/jvm`, then [`https://github.com/jamesward/buildpack-scala`](https://github.com/jamesward/buildpack-scala) (Scala Native servers: [`buildpack-scala-native`](https://github.com/jamesward/buildpack-scala-native)). They run the project's `./sbta` (or `./sbta`). For a multi-module build, set the `SBT_PROJECT` config var to the server module. Record the app name, URL and buildpacks in `AGENTS.md`.
+- Scala servers on Heroku use exactly these buildpacks, in this order: `heroku/jvm`, then [`https://github.com/jamesward/buildpack-scala`](https://github.com/jamesward/buildpack-scala) (Scala Native servers: [`buildpack-scala-native`](https://github.com/jamesward/buildpack-scala-native)). They run the project's `./sbta` (or `./sbt`). For a multi-module build, set the `SBT_PROJECT` config var to the server module. Record the app name, URL and buildpacks in `AGENTS.md`.
 - JVM servers exit on `OutOfMemoryError` (`-XX:+ExitOnOutOfMemoryError`), so Heroku restarts the dyno instead of leaving one that can't allocate. `buildpack-scala` adds it to `JAVA_TOOL_OPTIONS`; for other JVM servers (for example Gradle or Maven Spring Boot apps on `heroku/gradle` or `heroku/java`) set the config var `JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError`. Leave JVM memory sizing to `heroku/jvm`'s defaults unless `AGENTS.md` records a reason.
 - Config vars reach the build as well as the dynos. A JVM option set for the server in a config var, such as a heap cap in `JAVA_OPTS`, also applies to sbt during the build, so a server that sets one gives the build's sbt its own heap in `.sbtopts` (`-J-Xmx2g`). javadocs' `JAVA_OPTS=-Xmx400m` made its Heroku build run out of heap (jamesward/javadoccentral#275).
 - Don't change an app's buildpacks, stack or config vars in the maintenance routine; say in the PR what should change and label it `needs-human`.
