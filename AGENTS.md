@@ -37,4 +37,4 @@ Full validation (CI runs the same):
 
 ## Exceptions
 
-- No Skills dependency: this repo is the source of `com.jamesward:skills`, so the routine's steps to update and extract `com.jamesward:skills` don't apply. Agents read `skills/` through the `.kiro/skills` and `.claude/skills` symlinks.
+- Agents working here read `skills/`, the unreleased source of `com.jamesward:skills`, through the `.kiro/skills` and `.claude/skills` symlinks. The maintenance routine reads the released Skills from the `skills` MCP server, like every managed repo.

@@ -36,6 +36,9 @@ Or in Claude Code:
 ```bash
 claude mcp add --transport http jamesward https://mcp.jamesward.com/
 ```
+
+For the latest release instead, use SkillsJars' MCP server, `https://www.skillsjars.com/mcp?skill=com.jamesward:skills` (add `:VERSION` to pin one, and more `skill` parameters for other SkillsJars). James Ward's own projects use it this way.
+
 ### As a SkillsJar
 
 The Skills are published to Maven Central as `com.jamesward:skills` (the badge above shows the latest version; use it for `VERSION`). Add the SkillsJars plugin for your build as the [SkillsJars setup guide](https://www.skillsjars.com/setup) describes, then add the dependency.
