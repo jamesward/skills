@@ -1,6 +1,6 @@
 ---
 name: zen-of-james
-description: James Ward writes good code. These are his guiding priciples.
+description: James Ward writes good code. These are his guiding principles.
 ---
 
 # When You Write Code
