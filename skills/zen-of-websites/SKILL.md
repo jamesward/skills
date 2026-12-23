@@ -9,8 +9,8 @@ What is specific to static website projects. Everything else, including the roll
 
 ## Maintenance routine
 
-- Static sites have no build, so they don't extract SkillsJars. Each site's `.factory/MAINTENANCE.md` is written for that site, and:
-  - starts by reading this Skill, `zen-of-maintenance` and `zen-of-projects` from a clone of `jamesward/skills` (`git clone -q --depth 1 https://github.com/jamesward/skills /tmp/jamesward-skills || git -C /tmp/jamesward-skills pull -q`, then `skills/zen-of-websites/SKILL.md`, `skills/zen-of-maintenance/SKILL.md` and `skills/zen-of-projects/SKILL.md`; a fetch of https://start.jamesward.com gets HTTP 403 in cloud sessions), or from `.factory/skills/<skill>/SKILL.md` while an unreleased version is being tested. The clone is the default branch, so a merged change reaches the sites without a release;
+- Each site's `.factory/MAINTENANCE.md` is written for that site, and:
+  - starts by reading this Skill, `zen-of-maintenance` and `zen-of-projects` from the `skills` MCP server, the same way the bootstrap's step 1 does (`skill://jamesward/skills/zen-of-websites/SKILL.md`, `.../zen-of-maintenance/SKILL.md` and `.../zen-of-projects/SKILL.md`), or from `.factory/skills/<skill>/SKILL.md` while an unreleased version is being tested;
   - includes, verbatim, these paragraphs of the bootstrap in zen-of-maintenance's "`.factory/MAINTENANCE.md`": the open-PR instruction, the `claude/factory-sync` merge, "Merging", the step 8 and step 9 reminders and the stop rule, plus the "Incident" paragraph when heroku-ops watches a production app of the site. The routine's saved prompt defers to the file for these, so a site file without them leaves the routine guessing. The daily factory sync keeps these paragraphs current; the rest of the file is the site's, so when a Skill moves or renames a section the file names, fix the reference as a project-only finding (below);
   - ends its report with step 9's "Issues" line;
   - sends the site's own changes as the single rolling `Maintenance:` PR;

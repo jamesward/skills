@@ -18,7 +18,7 @@ When they disagree, this Skill wins for general conventions and `AGENTS.md` wins
 
 ## Maintenance Routine and Incident Routine
 
-Both are in the `zen-of-maintenance` Skill, with the bootstrap. A routine that was sent here for one of them reads that Skill and follows the section of the same name: `.kiro/skills/*zen-of-maintenance*/SKILL.md` where Skills are extracted, otherwise `/tmp/jamesward-skills/skills/zen-of-maintenance/SKILL.md` from the clone of `jamesward/skills` (`.factory/skills/zen-of-maintenance/SKILL.md` instead while an unreleased version is being tested).
+Both are in the `zen-of-maintenance` Skill, with the bootstrap. A routine that was sent here for one of them reads that Skill and follows the section of the same name: `skill://jamesward/skills/zen-of-maintenance/SKILL.md` from the `skills` MCP server (see "Skills and MCP live in the project"), or `.factory/skills/zen-of-maintenance/SKILL.md` while an unreleased version is being tested.
 
 # All Projects
 
@@ -61,13 +61,24 @@ These apply to every maintained project, whatever its type.
      - "For Scala 3 and ZIO code (writing or reviewing it), follow `zen-of-scala`."
      - "For design, domain modeling, effects and testing strategy, follow `zen-of-james`."
 
-     Also say how to get them (`./sbta extractSkillsJars`, `./mvnw -q skillsjars:extract` or `./gradlew extractSkillsJars`, into `.kiro/skills/`), and to read the relevant ones before working.
-  3. **MCP:** the server name (`sbta` or `javadocs`), how each agent reaches it, and that tools may be deferred (load them with ToolSearch).
+     Also say that they come from the `skills` MCP server (see "Skills and MCP live in the project"), and to read the relevant ones before working.
+  3. **MCP:** the servers (`skills`, plus `sbta` or `javadocs` where the project has one), how each agent reaches them, and that tools may be deferred (load them with ToolSearch).
   4. **Build, test and dev commands:** the exact full validation command, how to run the app in dev, and which tests are gated, paid or need Docker.
   5. **Maintenance routine:** `.factory/MAINTENANCE.md`, and that a scheduled routine runs it. The schedule is set outside the repo, so don't record a frequency. For a production server, also that heroku-ops fires it for incidents.
   6. **Exceptions** to the Skills, each with its reason.
 - **Dependency updates:** the project's `.factory/MAINTENANCE.md` routine keeps dependencies current. Don't add Dependabot version or security update PRs, or Renovate. The factory keeps Dependabot alerts on.
-- **Agent tooling lives in the project:** declare Agent Skills in the build (SkillsJars for sbt), and declare MCP servers at the project level (for example `sbta`), so every agent and every machine gets the same tools.
+- **Skills and MCP live in the project:** declare every MCP server at the project level, in `.mcp.json` (approved in `.claude/settings.json`'s `enabledMcpjsonServers`) and `.kiro/settings/mcp.json`, so every agent and every machine gets the same tools. Agent Skills come from one of them, `skills`, the [SkillsJars](https://www.skillsjars.com) MCP server, with one `skill` parameter per SkillsJar the project uses:
+
+  ```json
+  { "mcpServers": { "skills": { "type": "http", "url": "https://www.skillsjars.com/mcp?skill=com.jamesward:skills" } } }
+  ```
+
+  - `groupId:artifactId` is the latest release, so a released Skill reaches every project without a change in it. Pin a version (`groupId:artifactId:version`) only where a Skill must match another pin, as the `blood` Skill does ("Blood Projects").
+  - Every `skill` must name a published SkillsJar version. One that doesn't makes every request to the server fail with HTTP 400, and the project's agents get no Skills at all.
+  - Kiro and interactive Claude Code sessions list them as Skills (Claude Code names them `skills:<name>`). `claude -p`, Claude Code's cloud scheduled tasks and `--cloud` sessions don't load MCP skills, so there read them as resources: `ListMcpResourcesTool` and `ReadMcpResourceTool` (deferred; load them with ToolSearch), for example `skill://jamesward/skills/zen-of-projects/SKILL.md`.
+  - The factory sync owns the `skills` entry in managed repos.
+  - Don't add a SkillsJars build plugin, a `com.jamesward:skills` dependency or an extracted `.kiro/skills/` for these Skills. When aligning a project, remove them, the extraction commands in `AGENTS.md` and CI, and the `.kiro/skills/` line in `.gitignore`. Keep SkillsJars where it's what the project builds or demonstrates (the SkillsJars plugins, their tests and examples).
+  - Vet third-party Skills before adding them. Automated scanning is not a substitute for reviewing instructions that an agent will execute.
 - **Service dependencies:** use Testcontainers for databases, queues and similar services in local development and tests, pinned to the production version (see "Container images track production").
 - **Docker for tests:** a project needs Docker when its build depends on Testcontainers (for example `org.testcontainers` or `testcontainers-scala` in `build.sbt`, `project/*.scala`, `pom.xml` or `build.gradle.kts`) or `AGENTS.md` says its tests do. Projects that don't need Docker skip this. Before running the tests of one that does, make sure the daemon is up:
 
@@ -248,28 +259,6 @@ When enabling strict equality:
 - Do not add a universal `CanEqual[Any, Any]` escape hatch.
 - For foreign types without suitable equality evidence, compare a typed identifying property when that preserves the assertion's meaning.
 
-## SkillsJars
-
-- Add the latest stable SkillsJars sbt plugin to `project/plugins.sbt` before using the `Skills` configuration:
-
-```scala
-addSbtPlugin("com.skillsjars" % "skillsjars-sbt-plugin" % "<latest stable version>")
-```
-
-- Configure extraction and add the latest stable James Ward Skills dependency in `build.sbt`:
-
-```scala
-skillsJarsOutputDir := Some(file(".kiro/skills"))
-libraryDependencies += "com.jamesward" % "skills" % "<latest stable version>" % Skills
-```
-
-- Follow [the SkillsJars setup instructions](https://www.skillsjars.com/setup), including:
-  - Add `.kiro/skills/` (or the selected generated directory) to `.gitignore`.
-  - Run `./sbta extractSkillsJars` after setup and whenever the pinned Skills dependency changes.
-  - Read the relevant extracted `SKILL.md` files before working.
-  - Record this repeatable workflow in `AGENTS.md`.
-- Vet third-party Skills before adding them. Automated scanning is not a substitute for reviewing instructions that an agent will execute.
-
 ## Dependencies
 
 - Don't declare transitive dependencies explicitly. Explicit dependencies are only the outermost ones the project's code uses directly. Don't repeat a transitive dependency just to pin or synchronize its version. Remove a dependency the code no longer imports.
@@ -285,17 +274,16 @@ libraryDependencies += "com.jamesward" % "skills" % "<latest stable version>" % 
    ```
 
 2. Add `sbta` and `sbta.bat` from the latest sbta release in the project root and make `sbta` executable (see "sbta").
-3. Create `project/plugins.sbt` with a pinned stable SkillsJars plugin version.
-4. Create a flat `build.sbt` containing at least:
+3. Create a flat `build.sbt` containing at least:
 
    ```scala
    name := "<project name>"
    scalaVersion := "<latest stable Scala version>"
    ```
 
-5. Add the compiler defaults and Skills dependency described above.
-6. Run `./sbta --mcp --setup kiro claude`, merge the section it prints into `AGENTS.md`, and reconnect the MCP client.
-7. Run `extractSkillsJars`, read the relevant Skills, and apply all remaining project instructions.
+4. Add the compiler defaults described above.
+5. Run `./sbta --mcp --setup kiro claude`, merge the section it prints into `AGENTS.md`, and reconnect the MCP client.
+6. Add the `skills` MCP server (see "Skills and MCP live in the project"), read the relevant Skills, and apply all remaining project instructions.
 
 ## Server Projects
 
@@ -417,25 +405,22 @@ Every project that publishes an artifact to Maven Central, including libraries a
 After creating or changing the build:
 
 1. When the validation needs environment variables or JVM `-D` properties, pass them to the tools as `environment` (see "sbta"). From a shell, run `./sbta shutdown` first when they changed.
-2. Run `extractSkillsJars` (`sbt-task`, or `./sbta extractSkillsJars`) and verify the generated Skills are ignored.
-3. Compile main and test sources with the strict compiler options enabled.
-4. Run the complete non-metered test suite. If the project needs Docker, start it first (see "Docker for tests" in All Projects). Prefer `testFull` in CI when a guaranteed full sbt 2 test run is required rather than an incremental cached run.
-5. For server applications, run `stage` and a minimal startup or health-check smoke test.
-6. Keep paid, metered, or destructive integration suites out of the default validation path; gate them explicitly and run them only when requested.
-7. Fix all validation failures before declaring the project compliant. If a required check cannot run, document the blocker and the closest successful check.
+2. Compile main and test sources with the strict compiler options enabled.
+3. Run the complete non-metered test suite. If the project needs Docker, start it first (see "Docker for tests" in All Projects). Prefer `testFull` in CI when a guaranteed full sbt 2 test run is required rather than an incremental cached run.
+4. For server applications, run `stage` and a minimal startup or health-check smoke test.
+5. Keep paid, metered, or destructive integration suites out of the default validation path; gate them explicitly and run them only when requested.
+6. Fix all validation failures before declaring the project compliant. If a required check cannot run, document the blocker and the closest successful check.
 
 A typical validation sequence, through the `sbta` server's tools:
 
-1. `sbt-task` with `extractSkillsJars`.
-2. `compile` with `configuration: "test"`.
-3. `test` with `full: true`.
-4. For server applications, `sbt-task` with `stage`; for sbt plugins, `sbt-task` with `+scripted`.
+1. `compile` with `configuration: "test"`.
+2. `test` with `full: true`.
+3. For server applications, `sbt-task` with `stage`; for sbt plugins, `sbt-task` with `+scripted`.
 
 Or as one command, through `sbt-task` (with a `logFilter` such as `tests passed|Failed|\[error\]`) or from a shell:
 
 ```bash
 ./sbta shutdown                            # from a shell, when environment variables or -D properties changed
-./sbta extractSkillsJars
 ./sbta "Test / compile; testFull; stage"   # server applications
 ./sbta "Test / compile; testFull"          # libraries and sbt plugins (no `stage`; plugins add `+scripted`)
 ```
@@ -444,7 +429,7 @@ Record the project's exact command in `AGENTS.md` (see "All Projects"). If it's 
 
 # Maven and Gradle Projects
 
-Maven and Gradle projects follow the same approach as sbt projects: a pinned wrapper, the latest stable versions, strict compilation, build-defined Skills, project-level MCP, and the same Maintenance Routine (`zen-of-maintenance`). The differences:
+Maven and Gradle projects follow the same approach as sbt projects: a pinned wrapper, the latest stable versions, strict compilation, Skills from the `skills` MCP server, project-level MCP, and the same Maintenance Routine (`zen-of-maintenance`). The differences:
 
 ## Shared
 
@@ -461,7 +446,6 @@ Maven and Gradle projects follow the same approach as sbt projects: a pinned wra
 
   - `.claude/settings.json`: `{ "enabledMcpjsonServers": ["javadocs"] }`
   - `.kiro/settings/mcp.json` (Kiro): the same `javadocs` entry, with `"type": "http"` and that URL.
-- **SkillsJars:** extract to `.kiro/skills` and add `.kiro/skills/` to `.gitignore`, the same as for sbt. The plugin and command differ per build tool; see below.
 - **Version gotchas:** only plain numeric versions count as releases, optionally with a release qualifier such as `.Final`, `.RELEASE`, `-jre` or `-android`. Treat anything else (`-M1`, `-RC2`, `.dirty`, `-beta`, ...) as unreleased, even when `get_latest_version` or Maven metadata reports it as latest. For example, `com.skillsjars:gradle-plugin` reports `0.1.4.dirty`; the release is `0.1.4`.
 - **Spring Boot:** for local development against real services, use `spring-boot-testcontainers` with a test-scoped main (`TestApplication`) run by `./mvnw spring-boot:test-run` or `./gradlew bootTestRun`. This is the Spring equivalent of `AppTest` in "Testcontainers and test-scoped development".
 
@@ -481,25 +465,6 @@ Maven and Gradle projects follow the same approach as sbt projects: a pinned wra
   </plugin>
   ```
 
-- **SkillsJars:** add `com.skillsjars:maven-plugin` with the Skills as plugin dependencies, so they stay off the project's classpath:
-
-  ```xml
-  <plugin>
-    <groupId>com.skillsjars</groupId>
-    <artifactId>maven-plugin</artifactId>
-    <version><!-- latest stable --></version>
-    <configuration><dir>.kiro/skills</dir></configuration>
-    <dependencies>
-      <dependency>
-        <groupId>com.jamesward</groupId>
-        <artifactId>skills</artifactId>
-        <version><!-- latest stable --></version>
-      </dependency>
-    </dependencies>
-  </plugin>
-  ```
-
-  Extract with `./mvnw -q skillsjars:extract`.
 - **Validation:** `./mvnw -B -ntp verify`.
 
 ## Gradle
@@ -534,23 +499,13 @@ Maven and Gradle projects follow the same approach as sbt projects: a pinned wra
   ```
 
   Keep the `org.gradle.toolchains.foojay-resolver-convention` plugin in `settings.gradle.kts`, so the toolchain can be downloaded.
-- **SkillsJars:** apply the `com.skillsjars.gradle-plugin` plugin:
-
-  ```kotlin
-  plugins { id("com.skillsjars.gradle-plugin") version "<latest stable>" }
-  skillsjars { outputDir.set(layout.projectDirectory.dir(".kiro/skills")) }
-  dependencies { skill("com.jamesward:skills:<latest stable>") }
-  ```
-
-  Extract with `./gradlew extractSkillsJars`.
 - **Validation:** `./gradlew build`.
 
 # Node.js Projects
 
 Node.js projects (a `package.json` with no JVM build) follow the same approach: pinned versions kept current by the Maintenance Routine (`zen-of-maintenance`), CI on every push and PR, and a project `AGENTS.md`. The differences:
 
-- **Skills:** there's no SkillsJars for npm, so the project has no Skills dependency. `.factory/MAINTENANCE.md` reads this Skill from a clone of `jamesward/skills` instead (the factory writes that variant), and `AGENTS.md` names the Skills that apply as usual.
-- **MCP:** none is required. Find versions with `npm view <package> version` (latest stable) and `npm outdated`; use the javadocs tools only if the project has JVM parts.
+- **MCP:** only `skills`. Find versions with `npm view <package> version` (latest stable) and `npm outdated`; use the javadocs tools only if the project has JVM parts.
 - **Node version:** the active LTS line. Set `"engines": { "node": "<LTS major>.x" }` in `package.json`: Heroku and other hosts then take the newest patch of that line on each deploy. CI reads the same value with `actions/setup-node` and `node-version-file: package.json`. Move to the next LTS line once it's active LTS (even-numbered majors, from October of their release year) and the tests pass; when the current line reaches end of life, that move is required.
 - **Dependencies:** pin exact versions in `dependencies` and `devDependencies` (no `^`, `~` or `latest`), commit `package-lock.json`, and install with `npm ci`. To update, set each version to `npm view <package> version` (applying the version gotchas of "Maven and Gradle Projects": no prereleases), run `npm install` to refresh the lockfile, and keep the lockfile's other changes. Update transitive dependencies with `npm update` when `npm audit` reports a fixable issue.
 - **Security alerts:** run `npm audit --omit=dev` and fix what it reports through updates. Report anything that needs a breaking major you can't make.
@@ -563,11 +518,37 @@ Node.js projects (a `package.json` with no JVM build) follow the same approach: 
 Classic Heroku buildpacks (`bin/detect`, `bin/compile`, `bin/release`, written in bash), such as `jamesward/buildpack-scala` and `jamesward/buildpack-scala-native`. The differences from other projects:
 
 - **Every merge ships to production.** Apps reference the buildpack's GitHub URL, so the default branch is what every app builds with on its next deploy. A change to `bin/` (or anything it sources) is a behavior change for all of those apps: open it as a PR labeled `needs-human`, never merge it in the maintenance routine. Changes only to CI, tests, fixtures and docs follow the normal merge policy.
-- **Skills and MCP:** no Skills dependency and no MCP server; `.factory/MAINTENANCE.md` reads this Skill from a clone of `jamesward/skills` (the factory writes that variant).
+- **MCP:** `skills`, and `javadocs` for the test fixtures' versions.
 - **Dependencies to keep current:** GitHub Actions versions; the test fixtures' sbt, Scala and plugin versions (the newest stable, the same rules as sbt projects); and any default versions the scripts download (for example an sbt or JDK fallback), which are `bin/` changes.
 - **CI:** on push to the default branch and on PRs, with the "All Projects" triggers: ShellCheck (`shellcheck -x --severity=warning`) on every script, plus each smoke test under `test/` that runs without production credentials. Tests that need a heavy toolchain may skip when it's missing, but say so in their output.
 - **Validation:** ShellCheck and every smoke test, the same as CI, with the exact commands in `AGENTS.md`. Cloud sessions may lack `shellcheck`: install it with `apt-get install -y shellcheck`. Smoke tests whose fixtures call a system `sbt` (not `./sbta`) can't run there; run the others, and treat CI as the authority for those. Look up fixture versions with the `javadocs` MCP server's `get_latest_version`.
 - **Runtime defaults** a buildpack sets for every app (for example `.profile.d` scripts) are documented in its README, can be overridden by a config var, and are covered by a smoke test.
+
+# Blood Projects
+
+[Blood](https://github.com/anomalyco/blood) projects (a `package.blood`, or a `workspace.blood` with its member packages) follow the same approach: the latest stable versions, CI on every push and PR, the Maintenance Routine (`zen-of-maintenance`) and a project `AGENTS.md`. Blood is pre-alpha, with no backward compatibility before 1.0, so any release can break the code: the routine moves to it, fixes what breaks, and follows the stop rule when it can't. The differences:
+
+- **Skills:** the `blood` Skill for the language, `zen-of-james` for design and testing strategy, and this Skill. `AGENTS.md` names all three.
+- **One Blood version:** pin the compiler with `toolchain: "X.Y.Z"` in the root `workspace.blood`, or in `package.blood` when there's no workspace. Everything else reads it from there: `blood` switches to the pinned toolchain (downloading it if needed), CI's `setup-blood` action installs it, and so does [buildpack-blood](https://github.com/jamesward/buildpack-blood). Don't repeat the version anywhere else, such as a `BLOOD_VERSION` in a workflow; remove copies like that when aligning. The one exception is the `blood` Skill's version, which the factory keeps equal to the pin.
+- **The `blood` Skill matches the toolchain.** The `skills` MCP URL names `com.skillsjars:anomalyco__blood__blood` at the pinned version, in `.mcp.json` and `.kiro/settings/mcp.json`:
+
+  ```json
+  { "mcpServers": { "skills": { "type": "http", "url": "https://www.skillsjars.com/mcp?skill=com.jamesward:skills&skill=com.skillsjars:anomalyco__blood__blood:0.0.20" } } }
+  ```
+
+  The SkillsJar is published from each Blood release tag, so its version is the Blood version. Change the pin and the URL together, in the same commit.
+- **Updating Blood:** move the pin and the URL to the newest Blood release whose SkillsJar is published. That's the SkillsJar's latest version (`curl -fsS https://www.skillsjars.com/com.skillsjars/anomalyco__blood__blood/latest`), because SkillsJars ranks releases above dated head deploys. Check that Blood itself has nothing newer: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`. If it does, its SkillsJar hasn't been deployed: say so in the report and stay on the published one, because a URL naming an unpublished version breaks the server for the repo. The factory sync files the missing SkillsJar for the owner.
+
+  The session's `skills` server still serves the old `blood` Skill. Read the new version's `SKILL.md` and the references it links before fixing the code, from the same server with the new version in the URL (it's stateless, so a plain request works):
+
+  ```bash
+  curl -fsS -X POST 'https://www.skillsjars.com/mcp?skill=com.skillsjars:anomalyco__blood__blood:<new version>' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"<the blood SKILL.md URI from ListMcpResourcesTool>"}}' | jq -r '.result.contents[0].text'
+  ```
+- **Dependencies:** `.Blood` dependencies (the packages in Blood's own repository) come with the toolchain. `.Git` dependencies are pinned by `package.lock`: move each with `blood pkg update <name>` and commit the lockfile.
+- **Validation:** `blood pkg fetch`, `blood check`, `blood lint` and `blood test`, plus `blood build` for programs, with the exact commands in `AGENTS.md`. `blood check` and `blood lint` must report nothing. Blood compiles through Clang 16 or newer and links with lld; the factory's cloud environment has them and `blood`.
+- **CI:** the "All Projects" triggers, then `sudo apt-get install -y --no-install-recommends clang lld`, `anomalyco/blood/.github/actions/setup-blood` at the tag that matches the pin (`@vX.Y.Z`, with no `version` input, so it installs the pinned toolchain), and the validation commands.
+- **Docker-backed tests** (for example through [blood-testcontainers](https://github.com/jamesward/blood-testcontainers)) return early without a daemon. `AGENTS.md` says which tests need Docker, and the routine starts it first ("Docker for tests" in All Projects).
+- **Servers on Heroku** build with buildpack-blood, which ships only the executable.
 
 # Website Projects
 
