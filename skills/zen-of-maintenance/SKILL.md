@@ -92,23 +92,24 @@ the owner is a `needs-human` PR or issue, which the factory's daily digest lists
    one by name (for example `select:mcp__sbta__get_latest_version`). Use them for
    the rest of the run, and fall back to the build tool's launcher and `curl` only when they are
    unavailable. Say which one you used.
-1. Read the Skills. They come from the `skills` MCP server (`https://www.skillsjars.com/mcp`,
-   configured in `.mcp.json`), which serves the released Skills this project uses as resources. Read
+1. Read the Skills. They come from the `skills` MCP server (`https://mcp.jamesward.com/`,
+   configured in `.mcp.json`), which serves them as resources. Read
    `skill://jamesward/skills/zen-of-maintenance/SKILL.md` and follow its "Maintenance Routine"
    section, using `AGENTS.md` for this project's commands and documented exceptions. Also read
    `skill://jamesward/skills/zen-of-projects/SKILL.md`: it holds the conventions the routine applies.
    Read the other Skills `AGENTS.md` names the same way when a step needs them; `resources/list`
-   shows every Skill the server has for this project. In Claude Code, read them with
+   shows every Skill the server has. In a Blood project, the `blood` Skill comes from a second
+   server, `blood-skill`, read the same way. In Claude Code, read them with
    `ReadMcpResourceTool` and list them with `ListMcpResourcesTool`, server `skills` (both are
    deferred: load them with ToolSearch `select:ReadMcpResourceTool,ListMcpResourcesTool`). Scheduled
    routines don't load MCP skills as Skills, so read them as resources even when a Skill tool lists
    them. If the server is missing or a read fails, try once more; if it still fails, follow the stop
-   rule above and quote the error. While an unreleased version of a Skill is being tested,
+   rule above and quote the error. While an unmerged version of a Skill is being tested,
    `.factory/skills/<skill>/SKILL.md` exists (for example
    `.factory/skills/zen-of-maintenance/SKILL.md`). Read that file instead, and don't delete it.
 ````
 
-The server serves the latest release of `com.jamesward:skills`, so a released Skill reaches every repo's next run without a change in the repo, and a change merged to `jamesward/skills` reaches none until it's released. The factory sync owns the `skills` entry; Blood projects' entry also pins the `blood` Skill to the toolchain's version (`zen-of-projects` "Blood Projects").
+The server serves the `main` branch of `jamesward/skills`, which it checks every minute, so a merged change reaches every repo's next run without a release or a change in the repo. The factory sync owns the `skills` entry and, in Blood projects, the `blood-skill` entry, which pins the `blood` Skill to the toolchain's version (`zen-of-projects` "Blood Projects").
 
 ## Maintenance Routine
 
@@ -132,7 +133,7 @@ The server serves the latest release of `com.jamesward:skills`, so a released Sk
    - `project/plugins.sbt`: every `addSbtPlugin`. Resolve sbt 2 plugins by their `_sbt2_3` artifact (for example `com.skillsjars:skillsjars-sbt-plugin_sbt2_3`).
    - sbt plugins cross-built for sbt 1 and sbt 2: the sbt 1 entry (Scala 2.12) of `pluginCrossBuild / sbtVersion` in `build.sbt` follows the latest sbt 1.x. Find it with `get_latest_version` for `org.scala-sbt:main_2.12` (sbt 1's main module; `org.scala-sbt:sbt` answers with the 2.x line), or `latest_stable org.scala-sbt:sbt 1.` without MCP. The sbt 2 entry stays at the lowest sbt 2 the plugin supports (`2.0.0`) unless the plugin needs a newer sbt 2 API; `AGENTS.md` records a different floor and its reason.
    - `build.sbt` (and any other `*.sbt` or `project/*.scala` that holds versions): `scalaVersion` and every library.
-   - Blood: the `toolchain:` pin and the `blood` Skill version in the `skills` MCP URL, which move together, and the `.Git` dependencies in `package.lock`, as `zen-of-projects` "Blood Projects" says.
+   - Blood: the `toolchain:` pin and the `blood` Skill version in the `blood-skill` MCP URL, which move together, and the `.Git` dependencies in `package.lock`, as `zen-of-projects` "Blood Projects" says.
    - GitHub Actions versions in `.github/workflows`. Where a workflow is written in Pkl, bump its Pkl package versions instead and regenerate the YAML (see "Workflows written in Pkl" in All Projects).
    - Builds nested in the repo that are part of its tests or examples, such as an `example/` build or `src/sbt-test` fixtures. Leave fixtures that pin old versions on purpose.
    - Any other versions that `AGENTS.md` lists as dependencies, for example the action versions a published Pkl package emits for its users.
