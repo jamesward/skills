@@ -20,3 +20,23 @@ jobs:
         cache: 'maven'
 
     - run: ./mvnw -q -B package
+
+  # Checks that the MCP server can serve every Skill, with the server's own code.
+  servable:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/checkout@v7
+      with:
+        repository: jamesward/mcp
+        path: mcp
+
+    - uses: actions/setup-java@v6
+      with:
+        distribution: 'temurin'
+        java-version: 25
+        cache: 'sbt'
+
+    - run: ./sbta "Test/runMain CheckSkills $GITHUB_WORKSPACE/skills"
+      working-directory: mcp

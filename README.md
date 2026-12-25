@@ -18,7 +18,7 @@
 
 ### Over MCP
 
-The MCP server at `https://mcp.jamesward.com/` ([jamesward/mcp](https://github.com/jamesward/mcp)) serves the Skills on this repo's `main` branch (read when the server starts, so a change shows up within about a day) as `skill://jamesward/skills/<name>/SKILL.md`. For example, in Kiro's `.kiro/settings/mcp.json`:
+The MCP server at `https://mcp.jamesward.com/` ([jamesward/mcp](https://github.com/jamesward/mcp)) serves the Skills on this repo's `main` branch (checked every minute, so a merged change shows up within a minute or so) as `skill://jamesward/skills/<name>/SKILL.md`. James Ward's own projects use it this way. For example, in Kiro's `.kiro/settings/mcp.json`:
 
 ```json
 {
@@ -37,7 +37,7 @@ Or in Claude Code:
 claude mcp add --transport http jamesward https://mcp.jamesward.com/
 ```
 
-For the latest release instead, use SkillsJars' MCP server, `https://www.skillsjars.com/mcp?skill=com.jamesward:skills` (add `:VERSION` to pin one, and more `skill` parameters for other SkillsJars). James Ward's own projects use it this way.
+For the latest release instead, use SkillsJars' MCP server, `https://www.skillsjars.com/mcp?skill=com.jamesward:skills` (add `:VERSION` to pin one, and more `skill` parameters for other SkillsJars).
 
 ### As a SkillsJar
 
