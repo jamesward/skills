@@ -66,6 +66,9 @@ These apply to every maintained project, whatever its type.
   4. **Build, test and dev commands:** the exact full validation command, how to run the app in dev, and which tests are gated, paid or need Docker.
   5. **Maintenance routine:** `.factory/MAINTENANCE.md`, and that a scheduled routine runs it. The schedule is set outside the repo, so don't record a frequency. For a production server, also that heroku-ops fires it for incidents.
   6. **Exceptions** to the Skills, each with its reason.
+- **License:** every public repo has a license file in its root, Apache 2.0 by default (`LICENSE`, the unmodified text from https://www.apache.org/licenses/LICENSE-2.0.txt).
+  - **When it's missing:** if the build metadata or the README already declares the project's license, add that license's text, with the copyright holder and year where it has them. Otherwise add Apache 2.0. The daily factory sync does the Apache 2.0 case, so a routine usually only has to add a declared one. In a fork, leave it to the upstream project.
+  - **Never change an existing license**, or replace a declared one with Apache 2.0: that's the owner's decision. When the license file, the build metadata and the README name different licenses, open a `needs-human` issue that quotes them.
 - **Dependency updates:** the project's `.factory/MAINTENANCE.md` routine keeps dependencies current. Don't add Dependabot version or security update PRs, or Renovate. The factory keeps Dependabot alerts on.
 - **Skills and MCP live in the project:** declare every MCP server at the project level, in `.mcp.json` (approved in `.claude/settings.json`'s `enabledMcpjsonServers`) and `.kiro/settings/mcp.json`, so every agent and every machine gets the same tools. James Ward's Skills come from one of them, `skills`, which serves the `main` branch of [jamesward/skills](https://github.com/jamesward/skills):
 
