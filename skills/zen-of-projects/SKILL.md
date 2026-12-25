@@ -77,7 +77,7 @@ These apply to every maintained project, whatever its type.
   ```
 
   - The server checks `main` every minute, so a merged Skill change reaches every project without a release or a change in the project.
-  - Skills from anywhere else come from a separate server entry for [SkillsJars](https://www.skillsjars.com), `https://www.skillsjars.com/mcp`, with one `skill` parameter per SkillsJar. `groupId:artifactId` is the latest release. Pin a version (`groupId:artifactId:version`) only where a Skill must match another pin, as the `blood` Skill does ("Blood Projects"). Every `skill` must name a published SkillsJar version. One that doesn't makes every request to the server fail with HTTP 400, and the project's agents get no Skills from it.
+  - Skills from anywhere else come from a separate server entry for [SkillsJars](https://www.skillsjars.com), `https://www.skillsjars.com/mcp`, with one `skill` parameter per SkillsJar. `groupId:artifactId` is the latest release. Pin a version (`groupId:artifactId:version`) only where a Skill must match another pin. Every `skill` must name a published SkillsJar version. One that doesn't makes every request to the server fail with HTTP 400, and the project's agents get no Skills from it.
   - Kiro and interactive Claude Code sessions list them as Skills (Claude Code names them `skills:<name>`). `claude -p`, Claude Code's cloud scheduled tasks and `--cloud` sessions don't load MCP skills, so there read them as resources: `ListMcpResourcesTool` and `ReadMcpResourceTool` (deferred; load them with ToolSearch), for example `skill://jamesward/skills/zen-of-projects/SKILL.md`.
   - The factory sync owns the `skills` and `blood-skill` entries in managed repos.
   - Don't add a SkillsJars build plugin, a `com.jamesward:skills` dependency or an extracted `.kiro/skills/` for these Skills. When aligning a project, remove them, the extraction commands in `AGENTS.md` and CI, and the `.kiro/skills/` line in `.gitignore`. Keep SkillsJars where it's what the project builds or demonstrates (the SkillsJars plugins, their tests and examples).
@@ -535,26 +535,27 @@ Classic Heroku buildpacks (`bin/detect`, `bin/compile`, `bin/release`, written i
 - **One Blood version:** pin the compiler with `toolchain: "X.Y.Z"` in the root `workspace.blood`, or in `package.blood` when there's no workspace. Everything else reads it from there: `blood` switches to the pinned toolchain (downloading it if needed), CI's `setup-blood` action installs it, and so does [buildpack-blood](https://github.com/jamesward/buildpack-blood). Don't repeat the version anywhere else, such as a `BLOOD_VERSION` in a workflow; remove copies like that when aligning. The one exception is the `blood` Skill's version, which the factory keeps equal to the pin.
 
   The factory's cloud environment runs the version the project pins. Elsewhere, a newer `blood` can refuse a pin below its minimum, and doesn't download a missing toolchain when an agent runs it: in a repo you trust, set `BLOOD_TOOLCHAIN=<pin>` and `BLOOD_TOOLCHAIN_AUTO=1`.
-- **The `blood` Skill matches the toolchain.** It comes from a second MCP server, `blood-skill`, whose URL names `com.skillsjars:anomalyco__blood__blood` at the pinned version, in `.mcp.json` (approved in `.claude/settings.json`) and `.kiro/settings/mcp.json`:
+- **The `blood` Skill matches the toolchain.** It comes from a second MCP server, `blood-skill`, [ghskills](https://github.com/jamesward/ghskills), whose URL names Blood's release tag for the pinned version (`v` and the pin), in `.mcp.json` (approved in `.claude/settings.json`) and `.kiro/settings/mcp.json`:
 
   ```json
   {
     "mcpServers": {
       "skills": { "type": "http", "url": "https://mcp.jamesward.com/" },
-      "blood-skill": { "type": "http", "url": "https://www.skillsjars.com/mcp?skill=com.skillsjars:anomalyco__blood__blood:0.0.20" }
+      "blood-skill": { "type": "http", "url": "https://ghskills.jamesward.dev/anomalyco/blood/v0.0.23" }
     }
   }
   ```
 
-  The SkillsJar is published from each Blood release tag, so its version is the Blood version. Change the pin, the `blood-skill` URL and `package.lock` together, in the same commit.
-- **Updating Blood:** move the pin and the `blood-skill` URL to the newest Blood release whose SkillsJar is published. That's the SkillsJar's latest version (`curl -fsS https://www.skillsjars.com/com.skillsjars/anomalyco__blood__blood/latest`), because SkillsJars ranks releases above dated head deploys. Check that Blood itself has nothing newer: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`. If it does, its SkillsJar hasn't been deployed: say so in the report and stay on the published one, because a URL naming an unpublished version breaks the server for the repo. The daily factory sync publishes the newest release's SkillsJar, and files an issue for the owner if that fails.
+  It serves the Skill from Blood's own repository at that tag, so every release has one. A tag that doesn't exist answers 404. Change the pin, the `blood-skill` URL and `package.lock` together, in the same commit.
+- **Updating Blood:** move the pin and the `blood-skill` URL to the newest Blood release: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`.
 
   After moving the pin, run `blood pkg update` and commit `package.lock` with the pin and the URL. Until then, `blood pkg fetch`, `check`, `lint` and `test` fail with "package.lock: ... exceeds its package.blood edge" if the project has `.Blood` dependencies.
 
-  The session's `blood-skill` server still serves the old `blood` Skill. Read the new version's `SKILL.md` and the references it links before fixing the code, from the same server with the new version in the URL (it's stateless, so a plain request works):
+  The session's `blood-skill` server still serves the old `blood` Skill. Read the new version's `SKILL.md` and the references it links before fixing the code, from a clone of just the Skills at the new tag:
 
   ```bash
-  curl -fsS -X POST 'https://www.skillsjars.com/mcp?skill=com.skillsjars:anomalyco__blood__blood:<new version>' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"<the blood SKILL.md URI from ListMcpResourcesTool>"}}' | jq -r '.result.contents[0].text'
+  git clone -q --depth 1 --filter=blob:none --sparse --branch v<new version> https://github.com/anomalyco/blood /tmp/blood-skill
+  git -C /tmp/blood-skill sparse-checkout set skills   # then read /tmp/blood-skill/skills/blood/SKILL.md
   ```
 - **Dependencies:** `.Blood` dependencies (the packages in Blood's own repository) are locked in `package.lock` to the release tag of the pinned version, so they move with the pin ("Updating Blood"). `.Git` dependencies are pinned there too: move each with `blood pkg update <name>` and commit the lockfile.
 - **Validation:** `blood pkg fetch`, `blood check`, `blood lint` and `blood test`, plus `blood build` for programs, with the exact commands in `AGENTS.md`. `blood check` and `blood lint` must report nothing. Blood compiles through Clang 16 or newer and links with lld; the factory's cloud environment has them and `blood`.
