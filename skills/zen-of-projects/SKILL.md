@@ -16,6 +16,14 @@ Say each thing once and reference it elsewhere:
 
 When they disagree, this Skill wins for general conventions and `AGENTS.md` wins for its documented exceptions. Fix the drift in the same change rather than leaving two versions.
 
+## Working in another project
+
+When work moves into a project other than the one the session started in (another directory, or a repo attached with `add_repo`), that project's `AGENTS.md` and MCP servers apply to the work there:
+
+- Read its `AGENTS.md`, and the Skills it names, before changing anything in it. Its facts and exceptions are the ones that count there, not the starting project's.
+- Use the MCP servers in its `.mcp.json` and `.kiro/settings/mcp.json`. Most agents load MCP servers once, from the directory the session started in, so they may not have them. A server the session already has with the same URL is the same server (usually `skills` and `javadocs`); one that differs is not (`sbta` runs the starting project's build, and `blood-skill` serves the Blood release that project pins). If the agent can add a server to the running session, add it.
+- When a server can't be loaded, use what `AGENTS.md` gives instead (for example `./sbta <task>` in that project's directory for the `sbta` server), and say in the result which servers were missing. For more than a small change, a new session started in that project's directory gets its servers.
+
 ## Maintenance Routine and Incident Routine
 
 Both are in the `zen-of-maintenance` Skill, with the bootstrap. A routine that was sent here for one of them reads that Skill and follows the section of the same name: `skill://jamesward/skills/zen-of-maintenance/SKILL.md` from the `skills` MCP server (see "Skills and MCP live in the project"), or `.factory/skills/zen-of-maintenance/SKILL.md` while an unmerged version is being tested.
