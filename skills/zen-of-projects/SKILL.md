@@ -541,27 +541,49 @@ Classic Heroku buildpacks (`bin/detect`, `bin/compile`, `bin/release`, written i
   {
     "mcpServers": {
       "skills": { "type": "http", "url": "https://mcp.jamesward.com/" },
-      "blood-skill": { "type": "http", "url": "https://ghskills.jamesward.dev/anomalyco/blood/v0.0.23" }
+      "blood-skill": { "type": "http", "url": "https://ghskills.jamesward.dev/anomalyco/blood/v0.0.24" }
     }
   }
   ```
 
   It serves the Skill from Blood's own repository at that tag, so every release has one. A tag that doesn't exist answers 404. Change the pin, the `blood-skill` URL and `package.lock` together, in the same commit.
-- **Updating Blood:** move the pin and the `blood-skill` URL to the newest Blood release: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`.
-
-  After moving the pin, run `blood pkg update` and commit `package.lock` with the pin and the URL. Until then, `blood pkg fetch`, `check`, `lint` and `test` fail with "package.lock: ... exceeds its package.blood edge" if the project has `.Blood` dependencies.
-
-  The session's `blood-skill` server still serves the old `blood` Skill. Read the new version's `SKILL.md` and the references it links before fixing the code, from a clone of just the Skills at the new tag:
-
-  ```bash
-  git clone -q --depth 1 --filter=blob:none --sparse --branch v<new version> https://github.com/anomalyco/blood /tmp/blood-skill
-  git -C /tmp/blood-skill sparse-checkout set skills   # then read /tmp/blood-skill/skills/blood/SKILL.md
-  ```
+- **Updating Blood** is a code migration, not only a new number: follow "Updating Blood" below.
 - **Dependencies:** `.Blood` dependencies (the packages in Blood's own repository) are locked in `package.lock` to the release tag of the pinned version, so they move with the pin ("Updating Blood"). `.Git` dependencies are pinned there too: move each with `blood pkg update <name>` and commit the lockfile.
 - **Validation:** `blood pkg fetch`, `blood check`, `blood lint` and `blood test`, plus `blood build` for programs, with the exact commands in `AGENTS.md`. `blood check` and `blood lint` must report nothing. Blood compiles through Clang 16 or newer and links with lld; the factory's cloud environment has them and `blood`.
 - **CI:** the "All Projects" triggers, then `sudo apt-get install -y --no-install-recommends clang lld`, `anomalyco/blood/.github/actions/setup-blood` at the tag that matches the pin (`@vX.Y.Z`, with no `version` input, so it installs the pinned toolchain), and the validation commands.
 - **Docker-backed tests:** a project whose `package.blood` or `workspace.blood` depends on [blood-testcontainers](https://github.com/jamesward/blood-testcontainers) needs Docker. Its Docker tests return early when no daemon answers, and `blood test` counts them as passed, so start Docker before validating ("Docker for tests" in All Projects) and run `blood test` with `TESTCONTAINERS_REQUIRED=1`, as CI does: tests that use `testcontainers.should_run()` then fail instead of passing without Docker. A test that still checks `testcontainers.available()` is out of date: change it to `should_run()?`.
 - **Servers on Heroku** build with buildpack-blood, which ships only the executable.
+
+## Updating Blood
+
+The newest release: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`. If you skip releases, steps 1, 4 and 5 cover each of them. Update libraries before the projects that use them: a project locks a library's `main`, so it gets a library's fix only after that has merged.
+
+1. **Read what changed**, before touching the code. With `BLOOD_TOOLCHAIN=<new> BLOOD_TOOLCHAIN_AUTO=1`, any `blood` command installs the new release in `~/.blood/toolchains/v<new>/`. In its `share/` are:
+   - `migrations/UPGRADE.md`: the release notes. Read all of "Breaking changes & notes".
+   - `migrations/api-diff.txt`: every removed, changed and added function and type.
+   - `skill/`: the new `blood` Skill, with `std.sig` and `pkg.sig`, the signatures of the standard library and of Blood's own packages. Follow this one: the session's `blood-skill` server still serves the old version.
+
+   For a skipped release, read these files from its own toolchain, installed the same way, or from its notes at `https://github.com/anomalyco/blood/releases/tag/v<version>`.
+2. **Migrate the code** with the new compiler (`export BLOOD_TOOLCHAIN=<new>`):
+
+   ```bash
+   blood pkg update                                              # first: the old lockfile doesn't fit the new release
+   blood rewrite --to <new> --from <old>                         # shows the changes and prints notes
+   blood rewrite --to <new> --from <old> --apply --allow-dirty   # writes them, and moves the toolchain pin
+   ```
+
+   The rewrite makes the renames it's sure of. Go through every note it prints: each is a place where something may have been removed or changed. Many are false alarms, since a note goes by the name of a method (`.send`, `.clear`) and not by its type.
+3. **Move what goes with the pin**, in the same commit: `package.lock`, the `blood-skill` URL in both MCP configs, and the tag of `setup-blood` in CI. Then search the repo for the old version number. Comments and `AGENTS.md` lines that say "Blood X.Y.Z can't ..." are workarounds: try each without it, and remove it, or change its version if it's still needed.
+4. **Look for what the compiler can't see.** `blood check` passing isn't proof that the behavior is the same:
+   - **New enum variants.** A `match` with a catch-all arm (`_ =>`, `other =>`) takes them silently. Look up each enum the code matches on in `api-diff.txt`'s "Changed" section, errors above all. (Blood 0.0.24 moved private addresses from `http.RequestError.Connect` to a new `PrivateAddress`, and blood-fetch reported a blocked address as unreachable. Only a test noticed.)
+   - **Text.** Code that searches an error's message (`detail.contains("...")`) breaks when the wording changes. Match the variant instead.
+   - **Changed defaults, limits and flags** in the notes, including the flags that CI and `AGENTS.md` pass to `blood`.
+
+   Then run the whole validation, Docker-backed tests included ("Docker-backed tests" above). They're the ones that find these.
+5. **Replace what Blood now has.** Compare the "Added" section of `api-diff.txt`, `std.sig` and `pkg.sig` with the project's own helpers (encoding, parsing, dates, URLs, JSON, searching, logging) and its dependencies, and with the public API of our own libraries. `blood guide std` and `blood guide packages` explain what's there. The standard library comes first, then Blood's own packages, then our libraries, then our own code.
+   - Replace it when the behavior is the same, or better in a way a test shows, and delete the old code and its public name: there's no compatibility to keep. Change the projects that use it to the standard library too, first if they can, so that they don't break when the library merges.
+   - Keep ours when it does something Blood's doesn't, and say what in one line of `AGENTS.md` ("Exceptions"), so the next run doesn't look again.
+   - When a Blood package covers most of one of our libraries, don't replace the library in a routine: open an issue that compares them.
 
 # Website Projects
 
