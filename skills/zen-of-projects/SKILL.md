@@ -541,7 +541,7 @@ Classic Heroku buildpacks (`bin/detect`, `bin/compile`, `bin/release`, written i
   {
     "mcpServers": {
       "skills": { "type": "http", "url": "https://mcp.jamesward.com/" },
-      "blood-skill": { "type": "http", "url": "https://ghskills.jamesward.dev/anomalyco/blood/v0.0.24" }
+      "blood-skill": { "type": "http", "url": "https://ghskills.jamesward.dev/anomalyco/blood/v0.0.25" }
     }
   }
   ```
@@ -558,7 +558,7 @@ Classic Heroku buildpacks (`bin/detect`, `bin/compile`, `bin/release`, written i
 
 The newest release: `git ls-remote --tags --refs https://github.com/anomalyco/blood 'v*' | sed 's:.*/v::' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`. If you skip releases, steps 1, 4 and 5 cover each of them. Update libraries before the projects that use them: a project locks a library's `main`, so it gets a library's fix only after that has merged.
 
-1. **Read what changed**, before touching the code. With `BLOOD_TOOLCHAIN=<new> BLOOD_TOOLCHAIN_AUTO=1`, any `blood` command installs the new release in `~/.blood/toolchains/v<new>/`. In its `share/` are:
+1. **Read what changed**, before touching the code. `BLOOD_TOOLCHAIN=local blood toolchain install <new>` installs the new release in `~/.blood/toolchains/v<new>/` (other commands won't download one for an agent). In its `share/` are:
    - `migrations/UPGRADE.md`: the release notes. Read all of "Breaking changes & notes".
    - `migrations/api-diff.txt`: every removed, changed and added function and type.
    - `skill/`: the new `blood` Skill, with `std.sig` and `pkg.sig`, the signatures of the standard library and of Blood's own packages. Follow this one: the session's `blood-skill` server still serves the old version.
