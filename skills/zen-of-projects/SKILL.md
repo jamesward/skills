@@ -581,7 +581,7 @@ The newest release: `git ls-remote --tags --refs https://github.com/anomalyco/bl
 
    Then run the whole validation, Docker-backed tests included ("Docker-backed tests" above). They're the ones that find these.
 5. **Replace what Blood now has.** Compare the "Added" section of `api-diff.txt`, `std.sig` and `pkg.sig` with the project's own helpers (encoding, parsing, dates, URLs, JSON, searching, logging) and its dependencies, and with the public API of our own libraries. `blood guide std` and `blood guide packages` explain what's there. The standard library comes first, then Blood's own packages, then our libraries, then our own code.
-   - Replace it when the behavior is the same, or better in a way a test shows, and delete the old code and its public name: there's no compatibility to keep. Change the projects that use it to the standard library too, first if they can, so that they don't break when the library merges.
+   - Replace it when the behavior is the same, or better in a way a test shows. When in doubt, compare both in a throwaway test over all the inputs that matter. Then delete the old code and its public name: there's no compatibility to keep. Change the projects that use it to the standard library too, first if they can, so that they don't break when the library merges.
    - Keep ours when it does something Blood's doesn't, and say what in one line of `AGENTS.md` ("Exceptions"), so the next run doesn't look again.
    - When a Blood package covers most of one of our libraries, don't replace the library in a routine: open an issue that compares them.
 
