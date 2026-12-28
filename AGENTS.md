@@ -9,6 +9,8 @@ Merging to `main` is what ships a Skill to the routines in every managed repo, w
 
 When adding, renaming or removing a Skill, update its row in the README's Skills table.
 
+Keep every file in `skills/` under about 40KB. Routines read Skills over MCP, and Claude Code saves a larger result to a file with a 2KB preview instead of showing it (#116: `zen-of-projects` at 75KB; `zen-of-maintenance` at 47.6KB still read inline). A part that only some projects or runs need goes in a file beside the Skill's `SKILL.md`, which lists it and says when to read it (`zen-of-projects`' "Project types", `zen-of-maintenance`'s `incident-routine.md` and `adversarial-review.md`). Keep the moved section's heading, so references by section name still resolve.
+
 ## Skills
 
 Follow the `zen-of-projects` Skill.
