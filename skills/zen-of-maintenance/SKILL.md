@@ -55,7 +55,8 @@ and merges it. Say so in the report and go on with the rest of the run. A denied
 the run; steps 8 and 9 still apply.
 
 Branches: a cloud routine session names one branch for its work (`claude/<name>-<id>`), and each
-run gets a new one. The routine's saved prompt also allows pushing to the open rolling PR's head
+run gets a new one. When a session names none, create `claude/maintenance-<YYYY-MM-DD>` for the
+rolling PR, as the Maintenance Routine's step 1 says; that push is allowed too. The routine's saved prompt also allows pushing to the open rolling PR's head
 branch when it is a `claude/` branch (an earlier run's assigned branch), so add this run's commits
 there rather than opening a second rolling PR, and to the other `claude/` branches the routine names
 for a separate PR in this repository (step 9's `claude/issue-<n>`, an alignment PR labeled
