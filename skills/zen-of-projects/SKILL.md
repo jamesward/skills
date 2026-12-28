@@ -39,7 +39,7 @@ This file holds what applies to every project. What applies to one kind of proje
 | `maven-gradle.md` | a Maven (`pom.xml`) or Gradle (`build.gradle.kts`) project | "Maven and Gradle Projects": "Shared", "Maven", "Gradle" |
 | `node.md` | a `package.json` with no JVM build | "Node.js Projects" |
 | `buildpacks.md` | a Heroku buildpack | "Heroku Buildpack Projects" |
-| `blood.md` | a `package.blood` or `workspace.blood` | "Blood Projects": "Updating Blood" |
+| `blood.md` | a `package.blood` or `workspace.blood` | "Blood Projects": "Updating Blood", "Updating Blood across projects" |
 | `zen-of-websites` (a Skill) | a static website | "Website Projects" below |
 
 # All Projects

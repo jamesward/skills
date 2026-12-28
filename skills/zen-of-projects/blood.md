@@ -55,3 +55,15 @@ The newest release: `git ls-remote --tags --refs https://github.com/anomalyco/bl
    - Replace it when the behavior is the same, or better in a way a test shows. When in doubt, compare both in a throwaway test over all the inputs that matter. Then delete the old code and its public name: there's no compatibility to keep. Change the projects that use it to the standard library too, first if they can, so that they don't break when the library merges.
    - Keep ours when it does something Blood's doesn't, and say what in one line of `AGENTS.md` ("Exceptions"), so the next run doesn't look again.
    - **Our libraries only add to Blood's packages.** Where a `pkg/*` package and one of our libraries overlap, ours keeps only what the package lacks. It depends on the package (`source: .Blood`), takes and returns the package's types, and deletes its own copy of them. Its name must differ from the package's, or a project can't depend on both. When the package's version is stricter or looser than ours, look at what that does to real input before dropping ours, and keep a test for it. Then list in the library's `AGENTS.md` ("Exceptions") what stays and why, so the next run can delete each part once Blood has it. Update the projects that use the library right after it's on `main`. Blood wants every indirect permission granted in the project itself: copy the `grants` that `blood pkg update` prints.
+
+## Updating Blood across projects
+
+When asked to move all the Blood projects to a release ("upgrade all my Blood projects to the latest"), work from the factory's `blood-projects/` directory (`./factory-sync.py --blood` in `jamesward/projects` writes it). Its `AGENTS.md` lists every Blood repo with its local checkout, its pin and the Blood repos it uses, in waves. Each repo is then updated as "Updating Blood" says, with these additions:
+
+1. **Read the releases once.** Install the new release and read step 1's files for it and for every release that any repo skips, before starting on the first repo.
+2. **Go wave by wave.** A repo starts only once every repo in its "Uses" column has merged its move to the new release, because it locks their `main`. Repos in the same wave don't use each other: give each its own sub-agent, working in its own checkout.
+3. **In each repo,** fetch the default branch, read its `AGENTS.md`, and work on its rolling `Maintenance:` PR, or open one (zen-of-maintenance steps 1 and 2): the daily routine then builds on the same PR instead of a second one. After `blood pkg update`, check that `package.lock` has the new commit of each Blood repo it uses. Run the full validation and merge as zen-of-maintenance step 7 says: the code migration a release needs counts as the fixes the bump needed.
+4. **When a repo can't move**, it's escalated as step 7 says, and the repos that use it, directly or through others, wait. Go on with the rest.
+5. **Report** each repo with its PR and whether it merged, was held (and why), or waited for another repo.
+
+Where Blood's downloaded toolchains don't run (NixOS), use the installed `blood` with `BLOOD_TOOLCHAIN=local`, and only when `blood --version` is the release you're moving to.
