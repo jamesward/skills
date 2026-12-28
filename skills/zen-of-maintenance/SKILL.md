@@ -55,7 +55,8 @@ and merges it. Say so in the report and go on with the rest of the run. A denied
 the run; steps 8 and 9 still apply.
 
 Branches: a cloud routine session names one branch for its work (`claude/<name>-<id>`), and each
-run gets a new one. The routine's saved prompt also allows pushing to the open rolling PR's head
+run gets a new one. When a session names none, create `claude/maintenance-<YYYY-MM-DD>` for the
+rolling PR, as the Maintenance Routine's step 1 says; that push is allowed too. The routine's saved prompt also allows pushing to the open rolling PR's head
 branch when it is a `claude/` branch (an earlier run's assigned branch), so add this run's commits
 there rather than opening a second rolling PR, and to the other `claude/` branches the routine names
 for a separate PR in this repository (step 9's `claude/issue-<n>`, an alignment PR labeled
@@ -196,6 +197,7 @@ The server serves the `main` branch of `jamesward/skills`, which it checks every
     - **Fix** what can be fixed in this repo, inside its constraints, on its own branch (the session's, or `claude/adversarial-review-<yyyy-mm>`), with a test that fails without each fix (a crafted archive, a pathological regex input, a limiter check), and the full validation. Use the project's existing mechanisms rather than new ones: its rate limiter for a costly route (a production server with no guard gets the one "Production Servers" names), its error types for a refusal. Open a PR titled `Adversarial review: <summary>`, labeled `adversarial-review` and `needs-human`, whose description lists each risk (what an attacker does, what happens under the recorded constraints) and its fix, then what isn't fixed and why. It changes behavior, so never merge it. A fix that belongs in a library the factory manages goes to that repo as an issue or PR, the same way as step 8.
     - **Disclosure:** a public PR or issue publishes what it describes. Describe a finding fully when its fix is in the same PR. For an unfixed finding that an anonymous client can exploit in a public repository, name the area and the risk without a working input, and put the details in an issue in the private repo `jamesward/security-findings`, titled `<owner>/<repo>: <area>` (attach it with `add_repo`, as in step 8, and file it as step 8 files issues). Don't use draft security advisories: the cloud GitHub proxy refuses them (`Write access to this GitHub API path is not permitted through this proxy. (HTTP 403)`). Link that issue only from the final report, never from a public PR, issue or `AGENTS.md`. If filing it fails, quote the error and put the details in the final report under an "Unfixed findings" heading (the routine emails it to the owner), and keep them out of every public repo.
     - **Record** in `AGENTS.md` what the next change must keep (the limits, which reads are safe, the still-open items), in a section for hostile input, so the next review starts from it. When the step was skipped for the owner's own review and that review left no such section, add it on the rolling PR from the review's commits (what they fixed and the limits they set).
+    - **Nothing to fix:** still open that PR with only the `AGENTS.md` record, on `claude/adversarial-review-<yyyy-mm>`: the rolling PR is already merged by now, and the label is what tells the next run that this month's review is done.
     - End the final report with an "Adversarial review" line: the PR, or why the step was skipped.
 
 ## Incident Routine
