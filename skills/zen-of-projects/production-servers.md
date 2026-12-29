@@ -21,7 +21,7 @@ val requestId = Middleware.logAnnotate((req: Request) =>
 routes @@ Middleware.requestLogging() @@ requestId
 ```
 
-Code that forks work outside the request (a daemon fiber, a scheduled job) doesn't inherit the annotation, which is the intended behavior. Test it with `ZTestLogger.logOutput`: run the routes with and without the header and compare each entry's `annotations.get("request_id")`.
+Work a request forks, `forkDaemon` included, inherits the annotation (a forked fiber copies its parent's `FiberRef`s), so background lines the request started join it too, which is the intended behavior; count or match log lines in tests accordingly. A job started outside a request (a schedule, startup) has none. Test it with `ZTestLogger.logOutput`: run the routes with and without the header and compare each entry's `annotations.get("request_id")`.
 
 With zio-http, the guard is `com.jamesward:zio-http-guard` (`com.jamesward.zio_http_guard.guard.Guard`), applied outermost to all of the app's routes, MCP included, with the request logger inside it so its lines carry the guard's `client_ip`, `guard_tier` and `guard_reason`. Its README lists the detectors and the `GUARD_*` config vars; the references are `JavadocsGuard` in `jamesward/javadoccentral` and `SkillsJarsGuard` in `skillsjars/skillsjars`. Use at least:
 
