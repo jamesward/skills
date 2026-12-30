@@ -61,7 +61,7 @@ These apply to every maintained project, whatever its type.
 
   Every job sets `timeout-minutes`: 30, or more when its longest successful run needs it. Without it, a job stuck in a download's retries runs until GitHub's 6-hour limit.
 
-- **Dependency cache in CI:** sbt and Maven jobs cache their dependencies with [better-cache-action](https://github.com/jamesward/better-cache-action), right after `actions/setup-java`:
+- **Dependency cache in CI:** sbt and Maven jobs cache their dependencies with [better-cache-action](https://github.com/jamesward/better-cache-action), right after `actions/setup-java` (Blood jobs use it too, after `setup-blood`: "Blood Projects"):
 
   ```yaml
   - uses: actions/setup-java@v6
