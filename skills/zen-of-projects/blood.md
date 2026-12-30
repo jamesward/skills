@@ -38,7 +38,7 @@ The newest release: `git ls-remote --tags --refs https://github.com/anomalyco/bl
    - `skill/`: the new `blood` Skill, with `std.sig` and `pkg.sig`, the signatures of the standard library and of Blood's own packages. Follow this one: the session's `blood-skill` server still serves the old version.
 
    For a skipped release, read these files from its own toolchain, installed the same way, or from its notes at `https://github.com/anomalyco/blood/releases/tag/v<version>`.
-2. **Migrate the code** with the new compiler (`export BLOOD_TOOLCHAIN=<new>`):
+2. **Migrate the code** with the new compiler. First, while the pin is still the old version, run `blood pkg fetch` with the old toolchain (`blood toolchain install <old>` if it's missing). The new one refuses the old lockfile (``package.lock: `git` exceeds its package.blood edge: the ref pin``), and without that fetch `blood pkg update` can report `(prior authority unavailable)` for a dependency with capabilities, so it can't show whether the new release asks for more. Then (`export BLOOD_TOOLCHAIN=<new>`):
 
    ```bash
    blood pkg update                                              # first: the old lockfile doesn't fit the new release
