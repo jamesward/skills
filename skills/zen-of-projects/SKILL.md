@@ -34,7 +34,7 @@ This file holds what applies to every project. What applies to one kind of proje
 
 | File | Read it for | Sections |
 |---|---|---|
-| `production-servers.md` | a server deployed to production (the Heroku apps), whatever its build | "Production Servers": "Scala (ZIO)", "Spring Boot", "Node.js" |
+| `production-servers.md` | a server deployed to production (the Heroku apps), whatever its build | "Production Servers": "Scala (ZIO)", "Spring Boot", "Node.js", "Blood" |
 | `scala.md` | an sbt project (`build.sbt`) | "Scala Projects": "Versions and Java", "Compatibility rules for upgrades", "Build structure and launchers", "Working on a dependency from source", "Resolvers", "sbta", "Compiler defaults", "Dependencies", "New Bootstrap", "Server Projects", "Library Projects", "sbt Plugin Projects", "Code Sample Projects", "Maven Central Badge", "Validation" |
 | `maven-gradle.md` | a Maven (`pom.xml`) or Gradle (`build.gradle.kts`) project | "Maven and Gradle Projects": "Shared", "Maven", "Gradle" |
 | `node.md` | a `package.json` with no JVM build | "Node.js Projects" |
